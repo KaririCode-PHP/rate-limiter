@@ -46,7 +46,7 @@ final class ArfaConformanceTest extends TestCase
 
         self::assertSame(['version' => '1.3', 'level' => 1], $extra['arfa'] ?? null, 'gate G4');
         self::assertSame(['version' => '5.0', 'level' => 2], $extra['asvs'] ?? null, 'gate G4');
-        self::assertSame('4.3.3', $extra['spec'] ?? null, 'E-044');
+        self::assertSame('4.6.0', $extra['spec'] ?? null, 'E-044');
 
         $composer = self::composer();
         $require = $composer['require'] ?? null;

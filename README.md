@@ -255,6 +255,8 @@ Codes come from block 8300–8399, which CODE-BLOCKS.md of `kariricode/exception
 
 ## Conformance
 
+This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+
 | Standard | Declared in `composer.json` |
 |---|---|
 | KaririCode Specification | V4.3.3 |
