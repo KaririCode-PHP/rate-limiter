@@ -22,6 +22,8 @@ use KaririCode\RateLimiter\ValueObject\RateLimitResult;
  * Example: `$dispatcher->addListener(RateLimitEvaluated::class, fn(RateLimitEvaluated $e) => $metrics->increment('rate_limit.decisions'))`
  *
  * References: ADR-004; ADR-005; SPEC-001 §10.
+ *
+ * @api
  */
 final readonly class RateLimitEvaluated
 {

@@ -23,6 +23,8 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  * Example: `new TieredQuota(tiers: ['free' => Quota::perHour(100), 'pro' => Quota::perHour(10_000)], tierOf: $plans->tierOf(...), fallback: 'free')`
  *
  * References: SPEC-001 §7.
+ *
+ * @api
  */
 final readonly class TieredQuota implements QuotaPolicy
 {

@@ -22,6 +22,8 @@ use KaririCode\RateLimiter\Exception\UnknownLimiterException;
  * Example: `(new RateLimiterRegistry(api: $api, login: $login))->get('login')->peek($username)`
  *
  * References: Spec V4.3.3 E-036 (get() throws NotFound, has() avoids it); SPEC-001 §3.
+ *
+ * @api
  */
 final readonly class RateLimiterRegistry
 {

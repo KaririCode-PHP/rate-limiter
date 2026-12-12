@@ -18,6 +18,8 @@ namespace KaririCode\RateLimiter\ValueObject;
  * Example: `(new AlgorithmState(['tokens' => 2.5, 'ts' => 0]))->number('tokens')` returns 2.5.
  *
  * References: SPEC-001 §6.
+ *
+ * @api
  */
 final readonly class AlgorithmState
 {

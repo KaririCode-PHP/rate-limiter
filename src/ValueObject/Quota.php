@@ -20,6 +20,8 @@ use KaririCode\RateLimiter\Exception\ConfigurationException;
  * Example: `Quota::perMinute(600, burst: 60)` — 10 per second on average, at most 60 at once.
  *
  * References: SPEC-001 §2 and §7.
+ *
+ * @api
  */
 final readonly class Quota
 {

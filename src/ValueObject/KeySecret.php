@@ -24,6 +24,8 @@ use KaririCode\RateLimiter\Exception\ConfigurationException;
  * Example: `new KeySecret((string) getenv('RATE_LIMIT_SECRET'))`, with the variable set to `bin2hex(random_bytes(32))`.
  *
  * References: RFC 2104 §3; ADR-005.
+ *
+ * @api
  */
 final readonly class KeySecret
 {

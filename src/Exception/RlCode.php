@@ -39,6 +39,8 @@ use Override;
  * and CODE-BLOCKS.md; ADR-009.
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
+ *
+ * @api
  */
 enum RlCode: int implements ErrorCode
 {

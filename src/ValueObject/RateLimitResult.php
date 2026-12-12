@@ -27,6 +27,8 @@ use KaririCode\RateLimiter\Exception\ValidationException;
  *     $decision->retryAfter; // 3
  *
  * References: kariricode/contract 2.11.0 (Resilience\RateLimitDecision); Spec V4.3.3 E-040; SPEC-001 §3.
+ *
+ * @api
  */
 final readonly class RateLimitResult implements RateLimitDecision
 {

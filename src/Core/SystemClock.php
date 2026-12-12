@@ -19,6 +19,8 @@ use Psr\Clock\ClockInterface;
  * Example: `new InMemoryStore(new SystemClock())`
  *
  * References: PSR-20; ADR-002.
+ *
+ * @api
  */
 final readonly class SystemClock implements ClockInterface
 {

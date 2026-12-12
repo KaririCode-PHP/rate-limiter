@@ -42,6 +42,8 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  *     $limiter->attempt($accountId)->allowed;
  *
  * References: kariricode/contract 2.11.0 (Resilience\RateLimiter); ADR-002; ADR-003; ADR-005; SPEC-001 §3.
+ *
+ * @api
  */
 final readonly class RateLimiter implements RateLimiterContract
 {

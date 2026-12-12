@@ -22,6 +22,8 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  * Example: `new FixedQuota(Quota::perMinute(600, burst: 60))`
  *
  * References: SPEC-001 §7.
+ *
+ * @api
  */
 interface QuotaPolicy
 {

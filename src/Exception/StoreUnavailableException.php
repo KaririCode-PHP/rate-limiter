@@ -28,6 +28,8 @@ use KaririCode\Exception\RuntimeException;
  * References: kariricode/exception RuntimeException (the contract's Runtime
  * family); kariricode/contract Resilience\RateLimiter::reset(); ADR-002;
  * ADR-003; ADR-009.
+ *
+ * @api
  */
 final class StoreUnavailableException extends RuntimeException
 {

@@ -19,6 +19,8 @@ namespace KaririCode\RateLimiter\ValueObject;
  * Example: `$evaluation->result(10)` turns it into the public RateLimitResult for a capacity of 10.
  *
  * References: ADR-001; SPEC-001 §4.
+ *
+ * @api
  */
 final readonly class Evaluation
 {

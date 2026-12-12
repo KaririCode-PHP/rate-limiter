@@ -22,6 +22,8 @@ use KaririCode\Exception\NotFoundException;
  *
  * References: kariricode/exception NotFoundException (the contract's NotFound
  * family); Spec V4.3.3 E-036 and E-047; ADR-009.
+ *
+ * @api
  */
 final class UnknownLimiterException extends NotFoundException
 {
