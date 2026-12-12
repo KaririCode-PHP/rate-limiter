@@ -52,6 +52,7 @@ Every limiter needs a `KeySecret`: at least 32 bytes, the same in every process 
 ## Usage
 
 ```php
+// illustrative — needs a Redis server and ext-redis
 use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
 use KaririCode\RateLimiter\Core\Policy\FixedQuota;
 use KaririCode\RateLimiter\Core\RateLimiter;
@@ -99,8 +100,10 @@ No throughput figures are published: none has been measured yet (SPEC-001 G-08).
 ## Quota policies
 
 ```php
+// illustrative — $accounts and $loadSignal are your application's
 use KaririCode\RateLimiter\Core\Policy\AdaptiveQuota;
 use KaririCode\RateLimiter\Core\Policy\TieredQuota;
+use KaririCode\RateLimiter\ValueObject\Quota;
 
 $plans = new TieredQuota(
     tiers: ['free' => Quota::perHour(100), 'pro' => Quota::perHour(10_000)],
@@ -116,6 +119,7 @@ Unknown tiers fall back to the most restrictive tier. `AdaptiveQuota` is statele
 ## HTTP integration
 
 ```php
+// illustrative — $limiter is the limiter of the first example
 use KaririCode\RateLimiter\Integration\Http\RateLimitHeaders;
 use KaririCode\RateLimiter\Integration\Http\RateLimitMiddleware;
 
@@ -139,6 +143,7 @@ Responses carry `RateLimit-Policy` and `RateLimit` (draft-ietf-httpapi-ratelimit
 Every `attempt()` dispatches `RateLimitEvaluated` (limiter, algorithm, the first 16 hex digits of the keyed digest, cost, result, duration in ns); store failures dispatch `RateLimitStoreFailed`. Raw keys never leave the limiter. With KaririCode\Observability:
 
 ```php
+// illustrative — $dispatcher and $registry are your application's
 use KaririCode\RateLimiter\Event\RateLimitEvaluated;
 
 $dispatcher->addListener(RateLimitEvaluated::class, function (RateLimitEvaluated $event) use ($registry): void {

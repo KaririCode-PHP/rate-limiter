@@ -68,6 +68,8 @@ jobs:
         run: kcode --no-docker spec:check
       - name: Algorithmic cost, the KC-PERF rules (Spec §13.3)
         run: kcode --no-docker perf:audit
+      - name: The PHP examples of the README and docs/ (§17.3)
+        run: kcode --no-docker docs:examples:run
 
       - name: Coding standard (PER-CS 3.0)
         run: composer cs-check
