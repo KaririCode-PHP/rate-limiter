@@ -26,6 +26,8 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  * Example: `new FixedWindow()` with `Quota::perHour(1_000)` for an internal job queue.
  *
  * References: SPEC-001 §4.3.
+ *
+ * @api
  */
 final readonly class FixedWindow implements Algorithm
 {

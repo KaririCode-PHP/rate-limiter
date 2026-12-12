@@ -20,6 +20,8 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  * Example: `new FixedQuota(Quota::of(5, 900))` — 5 login attempts per 15 minutes.
  *
  * References: SPEC-001 §7.
+ *
+ * @api
  */
 final readonly class FixedQuota implements QuotaPolicy
 {

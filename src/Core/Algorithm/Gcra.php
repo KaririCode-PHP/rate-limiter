@@ -28,6 +28,8 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  * Example: `Quota::perSecond(10, burst: 1)` with `new Gcra()` admits one request every 100 ms.
  *
  * References: ITU-T Recommendation I.371; SPEC-001 §4.2.
+ *
+ * @api
  */
 final readonly class Gcra implements Algorithm
 {

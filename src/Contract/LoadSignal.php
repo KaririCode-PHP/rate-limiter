@@ -20,6 +20,8 @@ namespace KaririCode\RateLimiter\Contract;
  * Example: `new AdaptiveQuota(base: $plans, signal: $cpuPressure, floor: 0.25)`
  *
  * References: ARFA 1.3 P3; SPEC-001 §7.
+ *
+ * @api
  */
 interface LoadSignal
 {

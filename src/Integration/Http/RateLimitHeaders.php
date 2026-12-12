@@ -31,6 +31,8 @@ use Psr\Http\Message\ResponseInterface;
  * Example: `(new RateLimitHeaders(policy: 'api', windowSeconds: 60))->apply($response, $decision)`
  *
  * References: draft-ietf-httpapi-ratelimit-headers-11; RFC 9110 §10.2.3; SPEC-001 §9.
+ *
+ * @api
  */
 final readonly class RateLimitHeaders
 {

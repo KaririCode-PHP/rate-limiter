@@ -34,6 +34,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  *     $middleware = new RateLimitMiddleware(limiter: $limiter, keyOf: $clientAddress, headers: new RateLimitHeaders(policy: 'api', windowSeconds: 60), responses: $psr17, streams: $psr17);
  *
  * References: PSR-15; RFC 6585 §4; RFC 9457; ARFA 1.3 P4; SPEC-001 §9.
+ *
+ * @api
  */
 final readonly class RateLimitMiddleware implements MiddlewareInterface
 {

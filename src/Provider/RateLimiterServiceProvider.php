@@ -24,6 +24,8 @@ use KaririCode\RateLimiter\Core\RateLimiterRegistry;
  * Example: `new RateLimiterServiceProvider(static fn(): RateLimiterRegistry => new RateLimiterRegistry(api: $api))`
  *
  * References: kariricode/contract 2.11.0 (DI\ServiceProvider, DI\BindableContainer); SPEC-001 §3.
+ *
+ * @api
  */
 final readonly class RateLimiterServiceProvider implements ServiceProvider
 {

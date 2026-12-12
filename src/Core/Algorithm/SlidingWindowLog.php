@@ -26,6 +26,8 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  * Example: `new SlidingWindowLog()` with `Quota::of(5, 900)` for login attempts.
  *
  * References: SPEC-001 §4.5.
+ *
+ * @api
  */
 final readonly class SlidingWindowLog implements Algorithm
 {

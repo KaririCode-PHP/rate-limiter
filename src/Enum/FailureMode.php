@@ -19,6 +19,8 @@ namespace KaririCode\RateLimiter\Enum;
  * Example: `new RateLimiter(..., onStoreFailure: FailureMode::FailOpen)`
  *
  * References: ADR-003; Spec V4.3.3 §8.3 (fail closed); OWASP Top 10:2025 A10.
+ *
+ * @api
  */
 enum FailureMode
 {

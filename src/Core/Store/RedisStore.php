@@ -32,6 +32,8 @@ use KaririCode\RateLimiter\ValueObject\RateLimitResult;
  * Example: `new RedisStore($redis)` after `$redis->connect('127.0.0.1', 6379)`.
  *
  * References: Redis documentation (Scripting with Lua, EVAL); ADR-002; SPEC-001 §5.2.
+ *
+ * @api
  */
 final readonly class RedisStore implements RateLimitStore
 {

@@ -27,6 +27,8 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  * Example: `new SlidingWindow()` with `Quota::perMinute(100)` for a strict public API.
  *
  * References: SPEC-001 §4.4.
+ *
+ * @api
  */
 final readonly class SlidingWindow implements Algorithm
 {

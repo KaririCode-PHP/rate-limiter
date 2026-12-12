@@ -30,6 +30,8 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  *     $evaluation = (new TokenBucket())->evaluate(state: new AlgorithmState(), quota: Quota::perMinute(10), cost: 1, nowMs: 0);
  *
  * References: ADR-001; SPEC-001 §4 and §5.1.
+ *
+ * @api
  */
 interface Algorithm
 {

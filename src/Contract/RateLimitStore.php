@@ -24,6 +24,8 @@ use KaririCode\RateLimiter\ValueObject\RateLimitResult;
  * Example: `$store->evaluate(key: $storageKey, algorithm: new Gcra(), quota: $quota, cost: 1)`
  *
  * References: ADR-002; SPEC-001 §5.
+ *
+ * @api
  */
 interface RateLimitStore
 {

@@ -25,6 +25,8 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  * Example: `new AdaptiveQuota(base: new FixedQuota(Quota::perMinute(600)), signal: $pressure, floor: 0.25)`
  *
  * References: ARFA 1.3 P3; SPEC-001 §7.
+ *
+ * @api
  */
 final readonly class AdaptiveQuota implements QuotaPolicy
 {

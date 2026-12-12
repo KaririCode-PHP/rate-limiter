@@ -25,6 +25,8 @@ use KaririCode\Exception\ValidationException as ValidationFailure;
  *
  * References: kariricode/exception ValidationException (the contract's
  * Validation family); Spec V4.3.3 §8.4, E-034 and E-047; ADR-007; ADR-009.
+ *
+ * @api
  */
 final class ValidationException extends ValidationFailure
 {

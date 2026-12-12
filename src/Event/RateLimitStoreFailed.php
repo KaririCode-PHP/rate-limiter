@@ -22,6 +22,8 @@ use KaririCode\RateLimiter\Enum\FailureMode;
  * Example: `fn(RateLimitStoreFailed $e) => $alerts->raise("rate limiter {$e->limiter} degraded", $e->code)`
  *
  * References: ADR-003; SPEC-001 §10.
+ *
+ * @api
  */
 final readonly class RateLimitStoreFailed
 {

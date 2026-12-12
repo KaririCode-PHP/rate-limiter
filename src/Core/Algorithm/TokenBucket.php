@@ -27,6 +27,8 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  * Example: `new RateLimiter(name: 'api', algorithm: new TokenBucket(), quotas: new FixedQuota(Quota::perMinute(600, burst: 60)), store: $store, secret: $secret)`
  *
  * References: SPEC-001 §4.1; ADR-001.
+ *
+ * @api
  */
 final readonly class TokenBucket implements Algorithm
 {

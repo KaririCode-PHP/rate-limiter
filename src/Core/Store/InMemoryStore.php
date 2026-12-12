@@ -31,6 +31,8 @@ use Psr\Clock\ClockInterface;
  * Example: `new InMemoryStore(new SystemClock())`, or a frozen PSR-20 clock in tests.
  *
  * References: SPEC-001 §5.3; ADR-001.
+ *
+ * @api
  */
 final class InMemoryStore implements RateLimitStore, \Countable
 {
