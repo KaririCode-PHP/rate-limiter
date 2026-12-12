@@ -20,13 +20,14 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  KCODE_VERSION: 1.3.1
-  KCODE_SHA256: 1833ad0491ad8cf1e8746bdff7413339cd235a35eb3f7307de3737bce004988f
+  KCODE_VERSION: 1.8.0
+  KCODE_SHA256: ceb1ad0875cf3ddeea85d073d5339d8b768903a0b3b40a8b9b3ce059338d025d
 
 jobs:
   gates:
     name: Gates (PHP 8.4, Redis 7.4)
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     services:
       redis:
         image: redis:7.4-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499 # 7.4-alpine
@@ -53,7 +54,7 @@ jobs:
         run: composer validate --strict
 
       - name: Install the locked runtime and nyholm/psr7
-        run: composer install --no-interaction --no-progress --prefer-dist
+        run: composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-plugins
 
       - name: Install kcode ${{ env.KCODE_VERSION }}, checksum verified
         run: |
@@ -63,6 +64,10 @@ jobs:
 
       - name: Install the toolchain pinned in devkit.php
         run: kcode init
+      - name: The configuration the KaririCode Specification asks for (§29.1)
+        run: kcode --no-docker spec:check
+      - name: Algorithmic cost, the KC-PERF rules (Spec §13.3)
+        run: kcode --no-docker perf:audit
 
       - name: Coding standard (PER-CS 3.0)
         run: composer cs-check
@@ -96,6 +101,7 @@ jobs:
   redis-minimum:
     name: Tests (PHP 8.4, Redis 5.0, the documented minimum)
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     services:
       redis:
         image: redis:5.0.14-alpine@sha256:1a3c609295332f1ce603948142a132656c92a08149d7096e203058533c415b8c # 5.0.14-alpine
@@ -118,7 +124,7 @@ jobs:
           tools: none
 
       - name: Install the locked runtime and nyholm/psr7
-        run: composer install --no-interaction --no-progress --prefer-dist
+        run: composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-plugins
 
       - name: Install kcode ${{ env.KCODE_VERSION }}, checksum verified
         run: |
@@ -135,6 +141,7 @@ jobs:
   lowest:
     name: Tests (PHP 8.5, lowest dependencies, Redis 7.4)
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     services:
       redis:
         image: redis:7.4-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499 # 7.4-alpine
@@ -157,7 +164,7 @@ jobs:
           tools: none
 
       - name: Resolve the lowest versions the constraints allow
-        run: composer update --prefer-lowest --no-interaction --no-progress --prefer-dist
+        run: composer update --prefer-lowest --no-interaction --no-progress --prefer-dist --no-scripts --no-plugins
 
       - name: Install kcode ${{ env.KCODE_VERSION }}, checksum verified
         run: |
@@ -175,6 +182,7 @@ jobs:
     name: Dependency review
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
