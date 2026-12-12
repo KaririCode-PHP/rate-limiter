@@ -245,6 +245,7 @@ The first version of this specification proposed an erratum: the Spec's Value Ob
 Evidence, PHP 8.4.26 in this repository's toolchain:
 
 ```php
+// illustrative — the PHP 8.4 error this class shows on purpose
 final readonly class Email
 {
     public function __construct(public string $address) {}
