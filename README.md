@@ -24,6 +24,7 @@ Each decision is one Redis script over one key, timed by the Redis clock; the sa
 - [Configuration](#configuration)
 - [Architecture](#architecture)
 - [Ecosystem](#ecosystem)
+- [Limits](#limits)
 - [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -223,6 +224,12 @@ Details: [docs/README.md](docs/README.md). Quality gates and measured results: [
 ```
 
 Consumers that only receive the port (DataFlow, ProcessorPipeline, Observability's `RateLimitedLogger`) need nothing from this package. Applications that build limiters pass a `KeySecret` (see [Installation](#installation)); one limiter per policy, e.g. the Authenticator's IP and principal limiters built with `Quota::of(20, 900)` and `SlidingWindowLog`.
+
+## Limits
+
+- Fail-closed by default: while the store is down, limiters answer 429 for everyone, with `Retry-After: 1` ([ADR-003](docs/adr/ADR-003-fail-closed-by-default.md)).
+- The Redis connection must not use `OPT_SERIALIZER`: arguments are sent raw ([ADR-002](docs/adr/ADR-002-redis-clock-single-key-noscript.md)).
+- `InMemoryStore` is exact but per process: it is for tests, CLI tools and single-process workers, not for several workers ([ADR-001](docs/adr/ADR-001-one-rule-two-executors.md)).
 
 ## Errors
 
