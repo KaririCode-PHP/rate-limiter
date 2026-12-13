@@ -22,9 +22,9 @@ Each decision is one Redis script over one key, timed by the Redis clock; the sa
 - [HTTP integration](#http-integration)
 - [Observability](#observability)
 - [Configuration](#configuration)
+- [Limits](#limits)
 - [Architecture](#architecture)
 - [Ecosystem](#ecosystem)
-- [Limits](#limits)
 - [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -192,6 +192,12 @@ $provider = new RateLimiterServiceProvider(static function (): RateLimiterRegist
 
 The provider implements `KaririCode\Contract\DI\ServiceProvider`. `FailureMode::FailClosed` (default) denies while the store is down; choose `FailOpen` only for limiters that do not protect a security path.
 
+## Limits
+
+- Fail-closed by default: while the store is down, limiters answer 429 for everyone, with `Retry-After: 1` ([ADR-003](docs/adr/ADR-003-fail-closed-by-default.md)).
+- The Redis connection must not use `OPT_SERIALIZER`: arguments are sent raw ([ADR-002](docs/adr/ADR-002-redis-clock-single-key-noscript.md)).
+- `InMemoryStore` is exact but per process: it is for tests, CLI tools and single-process workers, not for several workers ([ADR-001](docs/adr/ADR-001-one-rule-two-executors.md)).
+
 ## Architecture
 
 | Path | Files | Role |
@@ -210,7 +216,7 @@ The provider implements `KaririCode\Contract\DI\ServiceProvider`. `FailureMode::
 | `tests` | 19 | Unit, Integration (Redis), Conformance |
 | `tools` | 4 | the ecosystem complexity checker and its baseline, secret scan, SBOM |
 
-Details: [docs/README.md](docs/README.md). Quality gates and measured results: [QD-V433](docs/quality/QD-V433-COMPLIANCE.md). Working on the package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy: [SECURITY.md](SECURITY.md).
+Details: [docs/README.md](docs/README.md). Quality gates and measured results: [QD-V460](docs/quality/QD-V460-COMPLIANCE.md). Working on the package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy: [SECURITY.md](SECURITY.md).
 
 ## Ecosystem
 
@@ -224,12 +230,6 @@ Details: [docs/README.md](docs/README.md). Quality gates and measured results: [
 ```
 
 Consumers that only receive the port (DataFlow, ProcessorPipeline, Observability's `RateLimitedLogger`) need nothing from this package. Applications that build limiters pass a `KeySecret` (see [Installation](#installation)); one limiter per policy, e.g. the Authenticator's IP and principal limiters built with `Quota::of(20, 900)` and `SlidingWindowLog`.
-
-## Limits
-
-- Fail-closed by default: while the store is down, limiters answer 429 for everyone, with `Retry-After: 1` ([ADR-003](docs/adr/ADR-003-fail-closed-by-default.md)).
-- The Redis connection must not use `OPT_SERIALIZER`: arguments are sent raw ([ADR-002](docs/adr/ADR-002-redis-clock-single-key-noscript.md)).
-- `InMemoryStore` is exact but per process: it is for tests, CLI tools and single-process workers, not for several workers ([ADR-001](docs/adr/ADR-001-one-rule-two-executors.md)).
 
 ## Errors
 
@@ -259,13 +259,10 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | V4.3.3 |
+| KaririCode Specification | 4.6.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | RL 8300–8399 |
-
-The quality gates and their latest results:
-[QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
 
 ## Compatibility
 
@@ -291,6 +288,7 @@ composer sbom      # CycloneDX SBOM
 
 - [SPEC-001: kariricode/rate-limiter 4.0.0](docs/spec/SPEC-001-rate-limiter.md)
 - [Architecture decision records](docs/adr) (9)
+- [QD-V460-COMPLIANCE: kariricode/rate-limiter](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/rate-limiter 4.0.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [KaririCode\RateLimiter — Documentation](docs/README.md)
 
