@@ -9,6 +9,7 @@ declare(strict_types=1);
 // implementation that shares psr/http-message and psr/http-factory with the
 // runtime, so it stays in require-dev and resolves in the same tree.
 return [
+    'quality_profile' => 'kariricode',
     'root_configs' => true,
     'tools' => [
         'phpunit' => '11.5.56',
