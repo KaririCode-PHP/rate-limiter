@@ -2,7 +2,14 @@
 
 ## [Unreleased]
 
-## [4.0.0] — 2026-11-27
+## [4.0.0] — 2026-12-16
+
+First release on Packagist. The entry was drafted on 2026-11-27 and revised
+before release for KaririCode Specification 4.6.0 and KaririCode Devkit 1.8.0:
+a stability tier on every public type, README examples that CI runs, the
+README's Compatibility and Limits sections, and the quality record
+docs/quality/QD-V460-COMPLIANCE.md. The repository is
+KaririCode-PHP/rate-limiter.
 
 Rewrite of 3.1 against Spec V4.3.3 / ARFA 1.3, implementing `KaririCode\Contract\Resilience\RateLimiter` from `kariricode/contract` 2.11. 3.1 could not run (see Fixed); this list is the upgrade guide.
 

@@ -2,7 +2,7 @@
 
 Quality record against KaririCode Specification 4.6.0 (§29.4), written from
 measured runs: the CI run of `main` at `2cce3dadea9d541f59966701d07d9ef042fd02dc`
-(2026-12-12), [run 48994065040](https://github.com/KaririCode-PHP/ratelimiter/actions/runs/48994065040), on PHP 8.4.28 with KaririCode Devkit
+(2026-12-12), [run 48994065040](https://github.com/KaririCode-PHP/rate-limiter/actions/runs/48994065040), on PHP 8.4.28 with KaririCode Devkit
 1.8.0 (`kcode.phar`, SHA-256
 `ceb1ad0875cf3ddeea85d073d5339d8b768903a0b3b40a8b9b3ce059338d025d`) and the
 tools locked in `devkit.lock`. The component version is the next release
@@ -31,7 +31,7 @@ PHPStan and Psalm run without a baseline, and the `perf:audit` baseline is empty
 
 ## Reproduction
 
-CI repeats every row above on each push to `main` ([run 48994065040](https://github.com/KaririCode-PHP/ratelimiter/actions/runs/48994065040)).
+CI repeats every row above on each push to `main` ([run 48994065040](https://github.com/KaririCode-PHP/rate-limiter/actions/runs/48994065040)).
 
 ## Not automated
 
