@@ -17,7 +17,7 @@ tools locked in `devkit.lock`. The component version is 4.1.0, released from thi
 |---|---|---|---|---|
 | Code style | `composer cs-check` | 0 files to fix, @PER-CS3x0 | Found 0 of 58 files to fix | pass |
 | Static analysis | `composer phpstan` | level max, 0 errors, no baseline | no errors | pass |
-| Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | CI |
+| Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | pass |
 | Complexity | `composer complexity` | §13 budgets | 114 methods within the §13 budgets of the Specification 4.8.0; 0 accepted breaches | pass |
 | Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 33 file(s) in 27 ms, 0 finding(s), 0 accepted by the baseline | pass |
 | Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | rate-limiter-attempt 37,147,516 (opcache) and 31,690,860 (jit), rate-limiter-middleware 54,580,256 (opcache) and 44,754,650 (jit) instructions per steady pass, PHP 8.4.28, +0.00% of the baseline in three runs with `opcache.file_update_protection=0` (local run; ADR-010) | pass |
@@ -28,7 +28,8 @@ tools locked in `devkit.lock`. The component version is 4.1.0, released from thi
 | Examples (§17.3) | `kcode docs:examples:run` | 0 failed | 6 examples: 1 passed, 0 failed, 5 illustrative not run. | pass |
 
 PHPStan and Psalm run without a baseline, and the `perf:audit` baseline is empty.
-The 44 skipped tests of the local run need Redis; CI runs them.
+The 313 tests include the Redis integration suite, which CI runs against
+Redis 7.4; a skipped test fails the job.
 
 The warning of `kcode spec:check` says that kcode 1.9.0 checks against the
 4.8.0 manifest it bundles while the component declares 4.8.1, a patch that
