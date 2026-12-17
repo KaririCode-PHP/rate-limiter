@@ -1,0 +1,22 @@
+{
+    "schema_version": "1.0",
+    "php_version": "8.4.28",
+    "lanes": {
+        "rate-limiter-attempt/jit": {
+            "instructions": 31690860,
+            "ratio": null
+        },
+        "rate-limiter-attempt/opcache": {
+            "instructions": 37147516,
+            "ratio": null
+        },
+        "rate-limiter-middleware/jit": {
+            "instructions": 44754650,
+            "ratio": null
+        },
+        "rate-limiter-middleware/opcache": {
+            "instructions": 54580256,
+            "ratio": null
+        }
+    }
+}

@@ -25,6 +25,7 @@ use KaririCode\RateLimiter\ValueObject\KeySecret;
 use KaririCode\RateLimiter\ValueObject\Quota;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -126,7 +127,8 @@ final class RedisStoreTest extends TestCase
 
     /** @param \Closure(int): array<string, int|float|list<int>> $seed */
     #[DataProvider('scenarios')]
-    public function testLuaScriptAgreesWithThePhpReference(Algorithm $algorithm, Quota $quota, \Closure $seed, int $cost): void
+    #[Test]
+    public function luaScriptAgreesWithThePhpReference(Algorithm $algorithm, Quota $quota, \Closure $seed, int $cost): void
     {
         $key = 'rl:equivalence:' . $algorithm->name();
         $state = $seed($this->safeNow($quota->periodMs));
@@ -174,7 +176,8 @@ final class RedisStoreTest extends TestCase
     }
 
     #[DataProvider('algorithms')]
-    public function testRedisStoreAndInMemoryStoreGiveTheSameDecisions(Algorithm $algorithm): void
+    #[Test]
+    public function redisStoreAndInMemoryStoreGiveTheSameDecisions(Algorithm $algorithm): void
     {
         $quota = Quota::perHour(5, burst: 3);
         $redis = new RedisStore($this->redis);
@@ -193,7 +196,8 @@ final class RedisStoreTest extends TestCase
     }
 
     #[DataProvider('algorithms')]
-    public function testEachDecisionTouchesOneKeyThatExpires(Algorithm $algorithm): void
+    #[Test]
+    public function eachDecisionTouchesOneKeyThatExpires(Algorithm $algorithm): void
     {
         $limiter = new RateLimiter(
             name: 'api',
@@ -220,7 +224,8 @@ final class RedisStoreTest extends TestCase
         self::assertSame(2, $limiter->peek('user@example.com')->remaining);
     }
 
-    public function testFlushedScriptCacheIsReloadedWithEval(): void
+    #[Test]
+    public function flushedScriptCacheIsReloadedWithEval(): void
     {
         $algorithm = new TokenBucket();
         $store = new RedisStore($this->redis);
@@ -233,7 +238,8 @@ final class RedisStoreTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testErrorReplyBecomesCommandRejectedAndIsCleared(): void
+    #[Test]
+    public function errorReplyBecomesCommandRejectedAndIsCleared(): void
     {
         $this->redis->set('rl:wrongtype', 'not-a-hash');
 
@@ -260,7 +266,8 @@ final class RedisStoreTest extends TestCase
 
     #[DataProvider('malformedReplies')]
     #[Group('fail-closed')]
-    public function testMalformedScriptRepliesAreRejected(string $script): void
+    #[Test]
+    public function malformedScriptRepliesAreRejected(string $script): void
     {
         $algorithm = new readonly class ($script) implements Algorithm {
             public function __construct(private string $source) {}
@@ -298,7 +305,8 @@ final class RedisStoreTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testTimeoutsFailClosedAndSurfaceFromReset(): void
+    #[Test]
+    public function timeoutsFailClosedAndSurfaceFromReset(): void
     {
         $events = new RecordingDispatcher();
         $attemptConnection = $this->connect(readTimeout: 0.1);

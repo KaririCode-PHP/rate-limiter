@@ -39,8 +39,11 @@ Where each decision about `kariricode/rate-limiter` 4.0.0 is written down, and h
 | [ADR-007](adr/ADR-007-exception-families.md) | Which contract family each exception belongs to, and what messages may say |
 | [ADR-008](adr/ADR-008-toolchain-through-kcode.md) | Why the tools come from KaririCode Devkit and run the committed configs, and why mutation testing runs one thread |
 | [ADR-009](adr/ADR-009-exceptions-and-the-rl-code-block.md) | How the exceptions sit on the kariricode/exception bases and why the codes live in `RlCode` |
+| [ADR-010](adr/ADR-010-specification-4-8-1.md) | What Specification 4.8.1 changed: typed failure data, the family of RL-8320, the instruction lanes |
 | [SPEC-001](spec/SPEC-001-rate-limiter.md) | Normative behaviour: formulas, keys, errors, HTTP fields, gaps |
 | [THREAT-MODEL](security/THREAT-MODEL.md) | Threats, ASVS scope, fail-closed suite, supply-chain checklist |
+| [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md) | How 4.1.0 measures against the gates of Specification 4.8.1, in CI |
+| [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md) | How 4.0.1 measured against the gates of Specification 4.6.0 |
 | [QD-V433](quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 gate evidence, with its status |
 | [SECURITY](../SECURITY.md) | How to report a vulnerability |
 

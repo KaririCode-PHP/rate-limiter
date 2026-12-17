@@ -14,6 +14,7 @@ use KaririCode\RateLimiter\ValueObject\AlgorithmState;
 use KaririCode\RateLimiter\ValueObject\Evaluation;
 use KaririCode\RateLimiter\ValueObject\Quota;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -36,7 +37,8 @@ final class AlgorithmContractTest extends TestCase
         yield 'sliding log' => [new SlidingWindowLog()];
     }
 
-    public function testNamesArePinnedBecauseTheyArePartOfTheStorageKey(): void
+    #[Test]
+    public function namesArePinnedBecauseTheyArePartOfTheStorageKey(): void
     {
         $names = array_map(
             static fn(array $case): string => $case[0]->name(),
@@ -49,7 +51,8 @@ final class AlgorithmContractTest extends TestCase
         );
     }
 
-    public function testBucketsAreSizedByBurstAndWindowsByLimit(): void
+    #[Test]
+    public function bucketsAreSizedByBurstAndWindowsByLimit(): void
     {
         $quota = Quota::perMinute(10, burst: 3);
 
@@ -61,7 +64,8 @@ final class AlgorithmContractTest extends TestCase
     }
 
     #[DataProvider('algorithms')]
-    public function testScriptReadsRedisTimeTouchesOnlyKeys1AndUsesEveryArgument(Algorithm $algorithm): void
+    #[Test]
+    public function scriptReadsRedisTimeTouchesOnlyKeys1AndUsesEveryArgument(Algorithm $algorithm): void
     {
         $script = $algorithm->script();
         $arguments = $algorithm->arguments(Quota::perMinute(5), 1);
@@ -83,7 +87,8 @@ final class AlgorithmContractTest extends TestCase
     }
 
     #[DataProvider('algorithms')]
-    public function testFreshKeyAdmitsExactlyItsCapacityAtOneInstant(Algorithm $algorithm): void
+    #[Test]
+    public function freshKeyAdmitsExactlyItsCapacityAtOneInstant(Algorithm $algorithm): void
     {
         $quota = Quota::perMinute(5);
         $state = [];
@@ -97,7 +102,8 @@ final class AlgorithmContractTest extends TestCase
     }
 
     #[DataProvider('algorithms')]
-    public function testPeekAnswersForOneUnitAndNeverConsumes(Algorithm $algorithm): void
+    #[Test]
+    public function peekAnswersForOneUnitAndNeverConsumes(Algorithm $algorithm): void
     {
         $quota = Quota::perMinute(5);
         $state = [];
@@ -122,7 +128,8 @@ final class AlgorithmContractTest extends TestCase
     }
 
     #[DataProvider('algorithms')]
-    public function testDenialNeverConsumesPartially(Algorithm $algorithm): void
+    #[Test]
+    public function denialNeverConsumesPartially(Algorithm $algorithm): void
     {
         $quota = Quota::perMinute(5);
         $state = [];
@@ -138,7 +145,8 @@ final class AlgorithmContractTest extends TestCase
     }
 
     #[DataProvider('algorithms')]
-    public function testRetryAfterIsSufficientAndOverestimatesByAtMostOneMillisecond(Algorithm $algorithm): void
+    #[Test]
+    public function retryAfterIsSufficientAndOverestimatesByAtMostOneMillisecond(Algorithm $algorithm): void
     {
         // 7 per minute: one unit every 8571.43 ms, so rounding direction matters.
         $quota = Quota::perMinute(7);
@@ -157,7 +165,8 @@ final class AlgorithmContractTest extends TestCase
     }
 
     #[DataProvider('algorithms')]
-    public function testResetAfterIsWhenTheFullQuotaIsBack(Algorithm $algorithm): void
+    #[Test]
+    public function resetAfterIsWhenTheFullQuotaIsBack(Algorithm $algorithm): void
     {
         $quota = Quota::perMinute(7);
         $state = [];
@@ -174,7 +183,8 @@ final class AlgorithmContractTest extends TestCase
     }
 
     #[DataProvider('algorithms')]
-    public function testKeyExpiresOneSecondAfterItsQuotaIsBack(Algorithm $algorithm): void
+    #[Test]
+    public function keyExpiresOneSecondAfterItsQuotaIsBack(Algorithm $algorithm): void
     {
         $quota = Quota::perMinute(7);
         $state = [];
@@ -187,7 +197,8 @@ final class AlgorithmContractTest extends TestCase
     }
 
     #[DataProvider('algorithms')]
-    public function testExpiredStateIsIndistinguishableFromAFreshKey(Algorithm $algorithm): void
+    #[Test]
+    public function expiredStateIsIndistinguishableFromAFreshKey(Algorithm $algorithm): void
     {
         $quota = Quota::perMinute(5);
         $state = [];
@@ -223,7 +234,8 @@ final class AlgorithmContractTest extends TestCase
 
     /** Property check (Spec V4.3.3 §19 testing standard) over seeded random traffic. */
     #[DataProvider('randomTraffic')]
-    public function testInvariantsHoldUnderRandomTraffic(Algorithm $algorithm, int $bound, int $seed): void
+    #[Test]
+    public function invariantsHoldUnderRandomTraffic(Algorithm $algorithm, int $bound, int $seed): void
     {
         $random = new \Random\Randomizer(new \Random\Engine\Mt19937($seed));
         $quota = Quota::perMinute(10, burst: 4);

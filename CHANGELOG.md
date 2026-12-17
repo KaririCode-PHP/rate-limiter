@@ -2,6 +2,38 @@
 
 ## [Unreleased]
 
+## [4.1.0] — 2026-12-17
+
+Conformance with KaririCode Specification 4.8.1 (ADR-010). Nothing a 4.0
+caller uses is removed.
+
+### Added
+
+- Typed failure data: `ConfigurationException::$setting` and `$minimum`,
+  `StoreUnavailableException::$errorClass`, `ValidationException::$cost` and
+  `$capacity` (set by `costAboveCapacity()`, which takes them as optional
+  arguments), `UnknownLimiterException::$name` (set by `notRegistered()`,
+  which takes it as an optional argument).
+- Instruction lanes `rate-limiter-attempt` and `rate-limiter-middleware`,
+  with their baseline in `tools/quality/devkit-instructions.json` and
+  `composer perf-cachegrind` (§13.4). 4.1.0 counts the same instructions as
+  4.0.1 in the lanes, within 0.015%.
+- `ExceptionShapeTest` and `TestNamesTest` in the conformance suite.
+
+### Changed
+
+- `UnknownLimiterException` (RL-8320) also implements `Configuration`, which
+  an edge reads first: asking a registry for a limiter it never registered
+  is a fault of the server, not 404. `NotFound` stays until 5.0.0.
+- The message of RL-8311 is the fixed text "Rate-limit store rejected the
+  command."; the Redis error class it carried is `$errorClass`. Messages are
+  not part of the compatibility promise (§32.3).
+- The inline `@var` of `KeySecret::digest()` names the tool limitation it
+  works around (E-077).
+- Tests carry `#[Test]` and no `test` prefix (§19.8).
+- CI runs KaririCode Devkit 1.9.0 from its release PHAR, checked by SHA-256;
+  `composer.json` declares Specification 4.8.1.
+
 ## [4.0.1] — 2026-12-17
 
 Tests only; the code is the same as in 4.0.0.

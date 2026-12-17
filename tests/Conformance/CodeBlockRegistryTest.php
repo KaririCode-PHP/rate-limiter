@@ -6,6 +6,7 @@ namespace KaririCode\RateLimiter\Tests\Conformance;
 
 use KaririCode\Exception\ErrorCodeTable;
 use KaririCode\RateLimiter\Exception\RlCode;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -16,7 +17,8 @@ final class CodeBlockRegistryTest extends TestCase
 {
     private const string REGISTRY = __DIR__ . '/../../vendor/kariricode/exception/CODE-BLOCKS.md';
 
-    public function testRlCodeIsAValidCodeTable(): void
+    #[Test]
+    public function rlCodeIsAValidCodeTable(): void
     {
         $table = new ErrorCodeTable(RlCode::class);
 
@@ -24,7 +26,8 @@ final class CodeBlockRegistryTest extends TestCase
         self::assertSame([8300, 8399], [$table->block->first, $table->block->last]);
     }
 
-    public function testTheRegistryGivesThisPackageItsBlockAndPrefix(): void
+    #[Test]
+    public function theRegistryGivesThisPackageItsBlockAndPrefix(): void
     {
         $rows = array_values(array_filter(
             file(self::REGISTRY, FILE_IGNORE_NEW_LINES) ?: [],
@@ -35,7 +38,8 @@ final class CodeBlockRegistryTest extends TestCase
         self::assertMatchesRegularExpression('/\A\| 8300–8399 \| RL \| kariricode\/rate-limiter \| (released|claimed) \|/u', $rows[0]);
     }
 
-    public function testCodesFollowTheDocumentedLayout(): void
+    #[Test]
+    public function codesFollowTheDocumentedLayout(): void
     {
         $ranges = [
             'caller error' => [8300, 8309],

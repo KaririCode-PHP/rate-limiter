@@ -15,7 +15,10 @@ use KaririCode\Exception\ValidationException as ValidationFailure;
  *     8302  invalidDecision    RateLimitResult values outside its invariants
  *
  * Preconditions: messages state the broken rule and never repeat the rejected
- * value (E-047).
+ * value (E-047); the cost and the capacity of costAboveCapacity() are typed
+ * data. invalidCost() and invalidDecision() are misuse, a fault of the calling
+ * code (Specification 4.8.1 §8.4, E-075): 5.0.0 moves them to `Configuration`,
+ * with a class for each failure (ADR-010).
  *
  * Thread-safety: an exception belongs to the call that threw it.
  *
@@ -30,6 +33,12 @@ use KaririCode\Exception\ValidationException as ValidationFailure;
  */
 final class ValidationException extends ValidationFailure
 {
+    /** The cost asked for, when it is above the capacity. */
+    public private(set) ?int $cost = null;
+
+    /** The capacity of the limiter for the key, when the cost is above it. */
+    public private(set) ?int $capacity = null;
+
     private function __construct(RlCode $code, string $message)
     {
         parent::__construct(errorCode: $code, message: $message);
@@ -40,9 +49,13 @@ final class ValidationException extends ValidationFailure
         return new self(RlCode::InvalidCost, 'Cost must be at least 1.');
     }
 
-    public static function costAboveCapacity(): self
+    public static function costAboveCapacity(?int $cost = null, ?int $capacity = null): self
     {
-        return new self(RlCode::CostAboveCapacity, "Cost exceeds the limiter's capacity, so it can never be admitted.");
+        $refused = new self(RlCode::CostAboveCapacity, "Cost exceeds the limiter's capacity, so it can never be admitted.");
+        $refused->cost = $cost;
+        $refused->capacity = $capacity;
+
+        return $refused;
     }
 
     public static function invalidDecision(): self

@@ -22,6 +22,7 @@ use KaririCode\RateLimiter\ValueObject\RateLimitResult;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -54,7 +55,8 @@ final class RateLimitMiddlewareTest extends TestCase
         };
     }
 
-    public function testAllowedRequestReachesTheHandlerAndCarriesTheFields(): void
+    #[Test]
+    public function allowedRequestReachesTheHandlerAndCarriesTheFields(): void
     {
         $response = $this->middleware(Quota::perMinute(10))->process(self::request('203.0.113.7'), $this->handler);
 
@@ -66,7 +68,8 @@ final class RateLimitMiddlewareTest extends TestCase
         self::assertFalse($response->hasHeader('X-RateLimit-Limit'));
     }
 
-    public function testDenialIs429WithRetryAfterAndAProblemBody(): void
+    #[Test]
+    public function denialIs429WithRetryAfterAndAProblemBody(): void
     {
         $middleware = $this->middleware(Quota::perMinute(1));
         $middleware->process(self::request('203.0.113.7'), $this->handler);
@@ -84,7 +87,8 @@ final class RateLimitMiddlewareTest extends TestCase
         );
     }
 
-    public function testOnDenialTheEffectiveWindowEndsWithRetryAfter(): void
+    #[Test]
+    public function onDenialTheEffectiveWindowEndsWithRetryAfter(): void
     {
         // draft-ietf-httpapi-ratelimit-headers-11 §6: Retry-After should not
         // point earlier than the end of the effective window.
@@ -100,7 +104,8 @@ final class RateLimitMiddlewareTest extends TestCase
         self::assertSame('"api";r=0;t=6', $denied->getHeaderLine('RateLimit'));
     }
 
-    public function testLegacyFieldsAreOptIn(): void
+    #[Test]
+    public function legacyFieldsAreOptIn(): void
     {
         $middleware = $this->middleware(Quota::perMinute(10), new RateLimitHeaders(policy: 'api', windowSeconds: 60, legacy: true));
 
@@ -110,7 +115,8 @@ final class RateLimitMiddlewareTest extends TestCase
         self::assertSame('9', $response->getHeaderLine('X-RateLimit-Remaining'));
     }
 
-    public function testEachClientAddressHasItsOwnQuota(): void
+    #[Test]
+    public function eachClientAddressHasItsOwnQuota(): void
     {
         $middleware = $this->middleware(Quota::perMinute(1));
 
@@ -120,7 +126,8 @@ final class RateLimitMiddlewareTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testAForgedForwardedForDoesNotBuyAFreshQuota(): void
+    #[Test]
+    public function AForgedForwardedForDoesNotBuyAFreshQuota(): void
     {
         $middleware = $this->middleware(Quota::perMinute(1));
         $middleware->process(self::request('203.0.113.7'), $this->handler);
@@ -130,7 +137,8 @@ final class RateLimitMiddlewareTest extends TestCase
         self::assertSame(429, $middleware->process($forged, $this->handler)->getStatusCode());
     }
 
-    public function testCostIsChargedOnEveryRequest(): void
+    #[Test]
+    public function costIsChargedOnEveryRequest(): void
     {
         $middleware = $this->middleware(Quota::perMinute(3), cost: 2);
 
@@ -139,7 +147,8 @@ final class RateLimitMiddlewareTest extends TestCase
         self::assertSame(429, $middleware->process(self::request('203.0.113.7'), $this->handler)->getStatusCode());
     }
 
-    public function testDefaultCostIsOneUnitAndOneSecondWindowsAreValid(): void
+    #[Test]
+    public function defaultCostIsOneUnitAndOneSecondWindowsAreValid(): void
     {
         $limiter = new RateLimiter(
             name: 'api',
@@ -162,7 +171,8 @@ final class RateLimitMiddlewareTest extends TestCase
         self::assertSame('"burst";r=1;t=1', $response->getHeaderLine('RateLimit'));
     }
 
-    public function testRejectsACostBelowOne(): void
+    #[Test]
+    public function rejectsACostBelowOne(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(RlCode::InvalidCostSetting->value);
@@ -170,7 +180,8 @@ final class RateLimitMiddlewareTest extends TestCase
         $this->middleware(Quota::perMinute(1), cost: 0);
     }
 
-    public function testHeadersRejectAnInvalidPolicyName(): void
+    #[Test]
+    public function headersRejectAnInvalidPolicyName(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(RlCode::InvalidName->value);
@@ -178,7 +189,8 @@ final class RateLimitMiddlewareTest extends TestCase
         new RateLimitHeaders(policy: 'API "v1"', windowSeconds: 60);
     }
 
-    public function testHeadersRejectAnEmptyWindow(): void
+    #[Test]
+    public function headersRejectAnEmptyWindow(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(RlCode::InvalidWindow->value);
@@ -187,7 +199,8 @@ final class RateLimitMiddlewareTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testStoreOutageFailsClosedAt429(): void
+    #[Test]
+    public function storeOutageFailsClosedAt429(): void
     {
         $limiter = new RateLimiter(
             name: 'api',
@@ -205,7 +218,8 @@ final class RateLimitMiddlewareTest extends TestCase
         self::assertSame(0, $this->handler->calls);
     }
 
-    public function testDependsOnlyOnTheEcosystemContract(): void
+    #[Test]
+    public function dependsOnlyOnTheEcosystemContract(): void
     {
         // ARFA P4: any implementation of the contract works at the edge.
         $limiter = new readonly class implements RateLimiterContract {

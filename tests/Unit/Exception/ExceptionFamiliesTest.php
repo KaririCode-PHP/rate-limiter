@@ -20,6 +20,7 @@ use KaririCode\RateLimiter\Exception\StoreUnavailableException;
 use KaririCode\RateLimiter\Exception\UnknownLimiterException;
 use KaririCode\RateLimiter\Exception\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -35,7 +36,7 @@ final class ExceptionFamiliesTest extends TestCase
      * Factories run inside the test, not in the provider, so mutation testing
      * measures them.
      *
-     * @return iterable<string, array{RlCode, \Closure(): \Throwable, class-string}>
+     * @return iterable<string, array{RlCode, \Closure(): \Throwable, class-string|list<class-string>}>
      */
     public static function exceptions(): iterable
     {
@@ -47,7 +48,7 @@ final class ExceptionFamiliesTest extends TestCase
         yield 'unreachable' => [RlCode::StoreUnreachable, static fn(): \Throwable => StoreUnavailableException::unreachable($cause), Runtime::class];
         yield 'commandRejected' => [RlCode::CommandRejected, static fn(): \Throwable => StoreUnavailableException::commandRejected('OOM command not allowed'), Runtime::class];
         yield 'malformedReply' => [RlCode::MalformedReply, static fn(): \Throwable => StoreUnavailableException::malformedReply(), Runtime::class];
-        yield 'notRegistered' => [RlCode::UnknownLimiter, static fn(): \Throwable => UnknownLimiterException::notRegistered(), NotFound::class];
+        yield 'notRegistered' => [RlCode::UnknownLimiter, static fn(): \Throwable => UnknownLimiterException::notRegistered(), [NotFound::class, Configuration::class]];
         yield 'invalidQuota' => [RlCode::InvalidQuota, static fn(): \Throwable => ConfigurationException::invalidQuota('limit'), Configuration::class];
         yield 'invalidScaleFactor' => [RlCode::InvalidScaleFactor, static fn(): \Throwable => ConfigurationException::invalidScaleFactor(), Configuration::class];
         yield 'invalidName' => [RlCode::InvalidName, static fn(): \Throwable => ConfigurationException::invalidName('limiter name'), Configuration::class];
@@ -58,9 +59,13 @@ final class ExceptionFamiliesTest extends TestCase
         yield 'invalidCostSetting' => [RlCode::InvalidCostSetting, static fn(): \Throwable => ConfigurationException::invalidCostSetting(), Configuration::class];
     }
 
-    /** @param \Closure(): \Throwable $make */
+    /**
+     * @param \Closure(): \Throwable                   $make
+     * @param class-string|list<class-string> $family
+     */
     #[DataProvider('exceptions')]
-    public function testCarriesItsCodeAndBelongsToOneFamily(RlCode $code, \Closure $make, string $family): void
+    #[Test]
+    public function carriesItsCodeAndBelongsToOneFamily(RlCode $code, \Closure $make, string|array $family): void
     {
         $error = $make();
         $families = array_values(array_filter(self::FAMILIES, static fn(string $candidate): bool => $error instanceof $candidate));
@@ -71,11 +76,45 @@ final class ExceptionFamiliesTest extends TestCase
 
         self::assertSame($code, $errorCode);
         self::assertSame($code->value, $error->getCode());
-        self::assertSame([$family], $families);
+        // UnknownLimiterException keeps NotFound beside Configuration until 5.0.0 (ADR-010).
+        self::assertSame((array) $family, $families);
         self::assertStringStartsWith(sprintf('[RL_%d] ', $code->value), $error->getMessage());
     }
 
-    public function testEveryCodeSitsInTheBlockRegisteredForThePrefix(): void
+    /**
+     * @return iterable<string, array{\Closure(): ConfigurationException, string, ?int}>
+     */
+    public static function configurationData(): iterable
+    {
+        yield 'quota' => [static fn(): ConfigurationException => ConfigurationException::invalidQuota('burst'), 'burst', 1];
+        yield 'scale factor' => [static fn(): ConfigurationException => ConfigurationException::invalidScaleFactor(), 'scale factor', null];
+        yield 'name' => [static fn(): ConfigurationException => ConfigurationException::invalidName('header policy name'), 'header policy name', null];
+        yield 'tiers' => [static fn(): ConfigurationException => ConfigurationException::invalidTiers(), 'fallback tier', null];
+        yield 'secret' => [static fn(): ConfigurationException => ConfigurationException::weakSecret(32), 'secret', 32];
+        yield 'floor' => [static fn(): ConfigurationException => ConfigurationException::invalidFloor(), 'floor', null];
+        yield 'window' => [static fn(): ConfigurationException => ConfigurationException::invalidWindow(), 'window', 1];
+        yield 'cost' => [static fn(): ConfigurationException => ConfigurationException::invalidCostSetting(), 'cost', 1];
+    }
+
+    /** @param \Closure(): ConfigurationException $make */
+    #[DataProvider('configurationData')]
+    #[Test]
+    public function aConfigurationFailureNamesItsSettingAsData(\Closure $make, string $setting, ?int $minimum): void
+    {
+        $failure = $make();
+
+        self::assertSame([$setting, $minimum], [$failure->setting, $failure->minimum]);
+    }
+
+    #[Test]
+    public function anUnknownLimiterKeepsTheNameAsData(): void
+    {
+        self::assertSame(['admin', null], [UnknownLimiterException::notRegistered('admin')->name, UnknownLimiterException::notRegistered()->name]);
+        self::assertStringNotContainsString('admin', UnknownLimiterException::notRegistered('admin')->getMessage());
+    }
+
+    #[Test]
+    public function everyCodeSitsInTheBlockRegisteredForThePrefix(): void
     {
         $block = RlCode::block();
 
@@ -88,14 +127,14 @@ final class ExceptionFamiliesTest extends TestCase
         }
     }
 
-    public function testAnUnreachableStoreKeepsTheCauseAndARejectedCommandOnlyItsErrorClass(): void
+    #[Test]
+    public function anUnreachableStoreKeepsTheCauseAndARejectedCommandOnlyItsErrorClass(): void
     {
         $cause = new \RuntimeException('Connection refused');
 
         self::assertSame($cause, StoreUnavailableException::unreachable($cause)->getPrevious());
-        self::assertSame(
-            '[RL_8311] Rate-limit store rejected the command (WRONGTYPE).',
-            StoreUnavailableException::commandRejected('WRONGTYPE Operation against a key holding the wrong kind of value')->getMessage(),
-        );
+        $rejected = StoreUnavailableException::commandRejected('WRONGTYPE Operation against a key holding the wrong kind of value');
+
+        self::assertSame(['[RL_8311] Rate-limit store rejected the command.', 'WRONGTYPE'], [$rejected->getMessage(), $rejected->errorClass]);
     }
 }

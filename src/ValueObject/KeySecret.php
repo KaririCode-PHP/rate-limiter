@@ -47,7 +47,7 @@ final readonly class KeySecret
     /** Lower-case hex HMAC-SHA-256 of $key: 64 characters. */
     public function digest(string $key): string
     {
-        /** @var string $secret set by the constructor, which accepts strings only */
+        /** @var string $secret the constructor wraps a string only; SensitiveParameterValue::getValue() returns mixed, and neither PHPStan nor Psalm can carry the type it wraps (E-077) */
         $secret = $this->secret->getValue();
 
         return hash_hmac('sha256', $key, $secret);

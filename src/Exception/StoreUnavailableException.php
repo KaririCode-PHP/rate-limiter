@@ -16,8 +16,10 @@ use KaririCode\Exception\RuntimeException;
  *     8312  malformedReply   the script reply was not four integers
  *
  * Preconditions: commandRejected() keeps only the error class Redis puts first
- * (WRONGTYPE, OOM, READONLY...); the rest of a Redis error can name keys or
- * hosts (E-047).
+ * (WRONGTYPE, OOM, READONLY...), as the typed `$errorClass`; the rest of a
+ * Redis error can name keys or hosts (E-047), and no part of it reaches the
+ * message (Specification 4.8.1 §8.4; ADR-010). The class carries three codes
+ * until 5.0.0 gives each failure a class.
  *
  * Thread-safety: an exception belongs to the call that threw it.
  *
@@ -33,6 +35,9 @@ use KaririCode\Exception\RuntimeException;
  */
 final class StoreUnavailableException extends RuntimeException
 {
+    /** The error class of a rejected command (WRONGTYPE, OOM, NOSCRIPT...), or "unknown error". */
+    public private(set) ?string $errorClass = null;
+
     private function __construct(RlCode $code, string $message, ?\Throwable $previous = null)
     {
         parent::__construct(errorCode: $code, message: $message, previous: $previous);
@@ -56,7 +61,10 @@ final class StoreUnavailableException extends RuntimeException
             default => 'unknown error',
         };
 
-        return new self(RlCode::CommandRejected, sprintf('Rate-limit store rejected the command (%s).', $kind));
+        $rejected = new self(RlCode::CommandRejected, 'Rate-limit store rejected the command.');
+        $rejected->errorClass = $kind;
+
+        return $rejected;
     }
 
     public static function malformedReply(): self

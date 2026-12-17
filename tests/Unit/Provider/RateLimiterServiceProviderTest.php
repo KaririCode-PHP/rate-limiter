@@ -6,6 +6,7 @@ namespace KaririCode\RateLimiter\Tests\Unit\Provider;
 
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
+use KaririCode\Contract\Exception\Configuration;
 use KaririCode\Contract\Exception\NotFound;
 use KaririCode\RateLimiter\Core\Algorithm\SlidingWindowLog;
 use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
@@ -19,6 +20,7 @@ use KaririCode\RateLimiter\Provider\RateLimiterServiceProvider;
 use KaririCode\RateLimiter\Tests\Support\FrozenClock;
 use KaririCode\RateLimiter\ValueObject\KeySecret;
 use KaririCode\RateLimiter\ValueObject\Quota;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class RateLimiterServiceProviderTest extends TestCase
@@ -26,12 +28,14 @@ final class RateLimiterServiceProviderTest extends TestCase
     // Two literals, so that the secret scan does not read the test key as a credential.
     private const string SECRET = 'test-' . 'secret-that-is-at-least-32-bytes!';
 
-    public function testIsAFrameworkServiceProvider(): void
+    #[Test]
+    public function isAFrameworkServiceProvider(): void
     {
         self::assertInstanceOf(ServiceProvider::class, new RateLimiterServiceProvider(self::registry(...)));
     }
 
-    public function testRegistersTheRegistryAsALazySingleton(): void
+    #[Test]
+    public function registersTheRegistryAsALazySingleton(): void
     {
         $built = 0;
         $provider = new RateLimiterServiceProvider(static function () use (&$built): RateLimiterRegistry {
@@ -52,7 +56,8 @@ final class RateLimiterServiceProviderTest extends TestCase
         self::assertSame(1, $built);
     }
 
-    public function testBootHasNothingLeftToDo(): void
+    #[Test]
+    public function bootHasNothingLeftToDo(): void
     {
         $provider = new RateLimiterServiceProvider(self::registry(...));
         $container = self::container();
@@ -64,7 +69,8 @@ final class RateLimiterServiceProviderTest extends TestCase
         self::assertSame(0, $container->resolved);
     }
 
-    public function testRegistryResolvesLimitersByTheirNamedArgument(): void
+    #[Test]
+    public function registryResolvesLimitersByTheirNamedArgument(): void
     {
         $registry = self::registry();
 
@@ -75,13 +81,16 @@ final class RateLimiterServiceProviderTest extends TestCase
         self::assertTrue($registry->get('login')->attempt('user@example.com')->allowed);
     }
 
-    public function testUnknownLimiterIsABootConfigurationError(): void
+    #[Test]
+    public function unknownLimiterIsABootConfigurationError(): void
     {
         try {
             self::registry()->get('admin');
             self::fail('An unknown limiter must be reported.');
         } catch (UnknownLimiterException $unknown) {
             self::assertInstanceOf(NotFound::class, $unknown);
+            self::assertInstanceOf(Configuration::class, $unknown, 'E-075: a lookup the setup never registered is misuse (ADR-010)');
+            self::assertSame('admin', $unknown->name);
             self::assertSame(RlCode::UnknownLimiter, $unknown->errorCode);
             self::assertSame(RlCode::UnknownLimiter->value, $unknown->getCode());
             self::assertSame('[RL_8320] No rate limiter is registered under the requested name.', $unknown->getMessage());

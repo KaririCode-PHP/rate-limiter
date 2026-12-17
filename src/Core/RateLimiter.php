@@ -112,7 +112,7 @@ final readonly class RateLimiter implements RateLimiterContract
         $quota = $this->quotas->quotaFor($key);
         $capacity = $this->algorithm->capacity($quota);
         if ($cost > $capacity) {
-            throw ValidationException::costAboveCapacity();
+            throw ValidationException::costAboveCapacity(cost: $cost, capacity: $capacity);
         }
 
         try {
