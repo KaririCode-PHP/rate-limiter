@@ -248,7 +248,7 @@ final class RedisStoreTest extends TestCase
             self::fail('A WRONGTYPE reply must be reported.');
         } catch (StoreUnavailableException $rejected) {
             self::assertSame(RlCode::CommandRejected->value, $rejected->getCode());
-            self::assertSame('[RL_8311] Rate-limit store rejected the command (WRONGTYPE).', $rejected->getMessage());
+            self::assertSame(['[RL_8311] Rate-limit store rejected the command.', 'WRONGTYPE'], [$rejected->getMessage(), $rejected->errorClass]);
         }
 
         self::assertNull($this->redis->getLastError());
