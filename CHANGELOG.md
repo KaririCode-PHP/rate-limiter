@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [4.0.1] — 2026-12-17
+
+Tests only; the code is the same as in 4.0.0.
+
+### Added
+
+- `tests/Conformance/ProjectStructureTest.php` keeps the folders of `src/`
+  and `tests/` to the project structure of the KaririCode Specification
+  (§31); the §30 rule moves out of `SourceConformanceTest` into
+  `NamedArgumentsTest.php`, where every package keeps it.
+- The lock moves to kariricode/contract 2.16.0 and kariricode/exception
+  2.1.11.
+
 ## [4.0.0] — 2026-12-16
 
 First release on Packagist. The entry was drafted on 2026-11-27 and revised

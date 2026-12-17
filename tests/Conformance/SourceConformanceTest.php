@@ -29,8 +29,6 @@ use KaririCode\RateLimiter\ValueObject\Quota;
 use KaririCode\RateLimiter\ValueObject\RateLimitResult;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PhpParser\Node;
-use PhpParser\NodeFinder;
-use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
@@ -159,18 +157,6 @@ final class SourceConformanceTest extends TestCase
             }
             self::assertLessThanOrEqual(2, $depth, $type->getName());
         }
-    }
-
-    public function testCallsWithThreeOrMoreArgumentsNameThem(): void
-    {
-        $offenders = [];
-        foreach (array_keys(self::files()) as $path) {
-            foreach (self::unnamedCallLines(self::read($path)) as $line) {
-                $offenders[] = $path . ':' . $line;
-            }
-        }
-
-        self::assertSame([], $offenders, 'Spec V4.3.3 §30: a method call, static call or `new` with three or more arguments names them');
     }
 
     public function testEveryExceptionHasOneContractFamilyAndCodesFromTheEcosystemRange(): void
@@ -344,30 +330,6 @@ final class SourceConformanceTest extends TestCase
                 }
             }
         }
-    }
-
-    /** @return list<int> start lines of the calls with three or more arguments, spreads aside, one of them positional */
-    private static function unnamedCallLines(string $code): array
-    {
-        $calls = (new NodeFinder())->find(
-            (new ParserFactory())->createForHostVersion()->parse($code) ?? [],
-            static fn(Node $node): bool => $node instanceof Node\Expr\MethodCall
-                || $node instanceof Node\Expr\NullsafeMethodCall
-                || $node instanceof Node\Expr\StaticCall
-                || ($node instanceof Node\Expr\New_ && !$node->class instanceof Node\Stmt\Class_),
-        );
-        $lines = [];
-        foreach ($calls as $call) {
-            if (!$call instanceof Node\Expr\CallLike || $call->isFirstClassCallable()) {
-                continue;
-            }
-            $arguments = array_filter($call->getArgs(), static fn(Node\Arg $argument): bool => !$argument->unpack);
-            if (count($arguments) >= 3 && array_filter($arguments, static fn(Node\Arg $argument): bool => $argument->name === null) !== []) {
-                $lines[] = $call->getStartLine();
-            }
-        }
-
-        return $lines;
     }
 
     /** @return array<string, string> path relative to the root → expected type name */
