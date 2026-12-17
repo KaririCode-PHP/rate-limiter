@@ -29,6 +29,7 @@ use KaririCode\RateLimiter\ValueObject\KeySecret;
 use KaririCode\RateLimiter\ValueObject\Quota;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class RateLimiterTest extends TestCase
@@ -46,12 +47,14 @@ final class RateLimiterTest extends TestCase
         $this->events = new RecordingDispatcher();
     }
 
-    public function testImplementsTheEcosystemContract(): void
+    #[Test]
+    public function implementsTheEcosystemContract(): void
     {
         self::assertInstanceOf(RateLimiterContract::class, $this->limiter());
     }
 
-    public function testAttemptConsumesAndDenialConsumesNothing(): void
+    #[Test]
+    public function attemptConsumesAndDenialConsumesNothing(): void
     {
         $limiter = $this->limiter(quota: Quota::perMinute(3));
 
@@ -68,7 +71,8 @@ final class RateLimiterTest extends TestCase
         self::assertTrue($limiter->attempt('account-1')->allowed, 'one token back after 20 s');
     }
 
-    public function testKeysArePartitionedIndependently(): void
+    #[Test]
+    public function keysArePartitionedIndependently(): void
     {
         $limiter = $this->limiter(quota: Quota::perMinute(1));
 
@@ -77,7 +81,8 @@ final class RateLimiterTest extends TestCase
         self::assertTrue($limiter->attempt('b')->allowed);
     }
 
-    public function testPeekConsumesNothingAndEmitsNoEvent(): void
+    #[Test]
+    public function peekConsumesNothingAndEmitsNoEvent(): void
     {
         $limiter = $this->limiter(quota: Quota::perMinute(1));
 
@@ -88,7 +93,8 @@ final class RateLimiterTest extends TestCase
         self::assertFalse($limiter->peek('k')->allowed);
     }
 
-    public function testResetRestoresTheFullQuota(): void
+    #[Test]
+    public function resetRestoresTheFullQuota(): void
     {
         $limiter = $this->limiter(quota: Quota::perMinute(2));
         $limiter->attempt('k', cost: 2);
@@ -106,7 +112,8 @@ final class RateLimiterTest extends TestCase
     }
 
     #[DataProvider('invalidCosts')]
-    public function testRejectsCostsBelowOne(int $cost): void
+    #[Test]
+    public function rejectsCostsBelowOne(int $cost): void
     {
         $this->expectException(ValidationException::class);
         $this->expectExceptionCode(RlCode::InvalidCost->value);
@@ -114,7 +121,8 @@ final class RateLimiterTest extends TestCase
         $this->limiter()->attempt('k', $cost);
     }
 
-    public function testRejectsCostsThatCanNeverBeAdmittedWithoutTouchingTheStore(): void
+    #[Test]
+    public function rejectsCostsThatCanNeverBeAdmittedWithoutTouchingTheStore(): void
     {
         $store = new RecordingStore(new InMemoryStore($this->clock));
         $limiter = $this->limiter(quota: Quota::perMinute(10, burst: 3), store: $store);
@@ -123,7 +131,7 @@ final class RateLimiterTest extends TestCase
             $limiter->attempt('k', cost: 4);
             self::fail('A cost above capacity must be rejected.');
         } catch (ValidationException $rejected) {
-            self::assertSame(RlCode::CostAboveCapacity->value, $rejected->getCode());
+            self::assertSame([RlCode::CostAboveCapacity->value, 4, 3], [$rejected->getCode(), $rejected->cost, $rejected->capacity]);
         }
 
         self::assertSame(3, $limiter->capacityFor('k'), 'the query that avoids 8301 (E-034)');
@@ -145,7 +153,8 @@ final class RateLimiterTest extends TestCase
 
     #[DataProvider('invalidNames')]
     #[Group('fail-closed')]
-    public function testRejectsNamesThatCannotBePartOfTheStorageKey(string $name): void
+    #[Test]
+    public function rejectsNamesThatCannotBePartOfTheStorageKey(string $name): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(RlCode::InvalidName->value);
@@ -159,7 +168,8 @@ final class RateLimiterTest extends TestCase
         );
     }
 
-    public function testAcceptsTheDocumentedNameAlphabet(): void
+    #[Test]
+    public function acceptsTheDocumentedNameAlphabet(): void
     {
         foreach (['api', 'login-v2', 'a_b', '0', str_repeat('a', 64)] as $name) {
             self::assertTrue($this->limiter(name: $name)->peek('k')->allowed);
@@ -167,7 +177,8 @@ final class RateLimiterTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testStorageKeyHashesTheCallerKeyAndSeparatesAlgorithms(): void
+    #[Test]
+    public function storageKeyHashesTheCallerKeyAndSeparatesAlgorithms(): void
     {
         $store = new RecordingStore(new InMemoryStore($this->clock));
         $bucket = $this->limiter(name: 'api', store: $store, quota: Quota::perMinute(1));
@@ -186,7 +197,8 @@ final class RateLimiterTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testEveryAttemptDispatchesOneEvaluatedEventWithoutTheRawKey(): void
+    #[Test]
+    public function everyAttemptDispatchesOneEvaluatedEventWithoutTheRawKey(): void
     {
         $limiter = $this->limiter(quota: Quota::perMinute(1));
 
@@ -209,7 +221,8 @@ final class RateLimiterTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testStoreFailureFailsClosedByDefault(): void
+    #[Test]
+    public function storeFailureFailsClosedByDefault(): void
     {
         $limiter = $this->limiter(store: new FailingStore(), quota: Quota::perMinute(5));
 
@@ -231,7 +244,8 @@ final class RateLimiterTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testFailOpenAdmitsOnlyWhenChosenExplicitly(): void
+    #[Test]
+    public function failOpenAdmitsOnlyWhenChosenExplicitly(): void
     {
         $limiter = new RateLimiter(
             name: 'api',
@@ -254,7 +268,8 @@ final class RateLimiterTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testPeekAlsoFallsBackToTheFailureMode(): void
+    #[Test]
+    public function peekAlsoFallsBackToTheFailureMode(): void
     {
         $limiter = $this->limiter(store: new FailingStore());
 
@@ -264,7 +279,8 @@ final class RateLimiterTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testResetSurfacesAnUnavailableStore(): void
+    #[Test]
+    public function resetSurfacesAnUnavailableStore(): void
     {
         $this->expectException(StoreUnavailableException::class);
         $this->expectExceptionCode(RlCode::StoreUnreachable->value);
@@ -272,7 +288,8 @@ final class RateLimiterTest extends TestCase
         $this->limiter(store: new FailingStore())->reset('k');
     }
 
-    public function testQuotaIsResolvedOnEveryCall(): void
+    #[Test]
+    public function quotaIsResolvedOnEveryCall(): void
     {
         $plan = new class implements QuotaPolicy {
             public int $calls = 0;
@@ -306,7 +323,8 @@ final class RateLimiterTest extends TestCase
         self::assertSame(3, $plan->calls);
     }
 
-    public function testStoreFailuresAreTypedWithoutLeakingIntoTheDomain(): void
+    #[Test]
+    public function storeFailuresAreTypedWithoutLeakingIntoTheDomain(): void
     {
         $cause = new \RuntimeException('connection refused');
         $unreachable = StoreUnavailableException::unreachable($cause);
@@ -316,18 +334,20 @@ final class RateLimiterTest extends TestCase
         self::assertSame([8310, 8311, 8312], [$unreachable->getCode(), $rejected->getCode(), $malformed->getCode()]);
         self::assertSame($cause, $unreachable->getPrevious());
         self::assertSame('[RL_8310] Rate-limit store is unreachable.', $unreachable->getMessage());
-        self::assertSame('[RL_8311] Rate-limit store rejected the command (WRONGTYPE).', $rejected->getMessage());
-        self::assertSame('[RL_8311] Rate-limit store rejected the command (unknown error).', StoreUnavailableException::commandRejected('')->getMessage());
+        self::assertSame(['[RL_8311] Rate-limit store rejected the command.', 'WRONGTYPE'], [$rejected->getMessage(), $rejected->errorClass]);
+        self::assertSame('unknown error', StoreUnavailableException::commandRejected('')->errorClass);
 
         // Redis 5 and 6 wrap the code of an error raised inside a script; Redis 7 does not.
         $wrapped = 'ERR Error running script (call to f_724e8f3f): @user_script:1: WRONGTYPE Operation against a key holding the wrong kind of value';
-        self::assertSame('[RL_8311] Rate-limit store rejected the command (WRONGTYPE).', StoreUnavailableException::commandRejected($wrapped)->getMessage());
-        self::assertSame('[RL_8311] Rate-limit store rejected the command (ERR).', StoreUnavailableException::commandRejected('ERR unknown command')->getMessage());
-        self::assertSame('[RL_8311] Rate-limit store rejected the command (unknown error).', StoreUnavailableException::commandRejected('lua: ERR inside the text')->getMessage(), 'only a leading code counts');
+        self::assertSame('WRONGTYPE', StoreUnavailableException::commandRejected($wrapped)->errorClass);
+        self::assertSame('ERR', StoreUnavailableException::commandRejected('ERR unknown command')->errorClass);
+        self::assertSame('unknown error', StoreUnavailableException::commandRejected('lua: ERR inside the text')->errorClass, 'only a leading code counts');
+        self::assertStringNotContainsString('wrong kind', StoreUnavailableException::commandRejected($wrapped)->getMessage());
         self::assertSame('[RL_8312] Rate-limit store returned a malformed reply.', $malformed->getMessage());
     }
 
-    public function testWorksWithoutAnEventDispatcher(): void
+    #[Test]
+    public function worksWithoutAnEventDispatcher(): void
     {
         $limiter = new RateLimiter(
             name: 'quiet',
@@ -340,7 +360,8 @@ final class RateLimiterTest extends TestCase
         self::assertFalse($limiter->attempt('k')->allowed);
     }
 
-    public function testSystemClockReadsTheWallClock(): void
+    #[Test]
+    public function systemClockReadsTheWallClock(): void
     {
         $before = time();
         $now = (new SystemClock())->now()->getTimestamp();

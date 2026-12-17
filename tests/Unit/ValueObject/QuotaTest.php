@@ -8,11 +8,13 @@ use KaririCode\RateLimiter\Exception\ConfigurationException;
 use KaririCode\RateLimiter\Exception\RlCode;
 use KaririCode\RateLimiter\ValueObject\Quota;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class QuotaTest extends TestCase
 {
-    public function testNamedConstructorsNormaliseToMilliseconds(): void
+    #[Test]
+    public function namedConstructorsNormaliseToMilliseconds(): void
     {
         $quota = Quota::perMinute(10);
 
@@ -33,7 +35,8 @@ final class QuotaTest extends TestCase
     }
 
     #[DataProvider('invalidQuotas')]
-    public function testRejectsNonPositiveValues(int $limit, int $periodSeconds, ?int $burst): void
+    #[Test]
+    public function rejectsNonPositiveValues(int $limit, int $periodSeconds, ?int $burst): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(RlCode::InvalidQuota->value);
@@ -41,7 +44,8 @@ final class QuotaTest extends TestCase
         Quota::of(limit: $limit, periodSeconds: $periodSeconds, burst: $burst);
     }
 
-    public function testScalingFloorsAndNeverDropsBelowOne(): void
+    #[Test]
+    public function scalingFloorsAndNeverDropsBelowOne(): void
     {
         $scaled = Quota::perMinute(10, burst: 4)->scaled(0.25);
 
@@ -51,7 +55,8 @@ final class QuotaTest extends TestCase
         self::assertSame(1, Quota::perMinute(3)->scaled(0.01)->limit);
     }
 
-    public function testEveryNamedPeriodIsExact(): void
+    #[Test]
+    public function everyNamedPeriodIsExact(): void
     {
         self::assertSame(1_000, Quota::perSecond(1)->periodMs);
         self::assertSame(3_600_000, Quota::perHour(1)->periodMs);
@@ -59,14 +64,16 @@ final class QuotaTest extends TestCase
         self::assertSame(900, Quota::of(5, 900)->periodSeconds());
     }
 
-    public function testRejectionNamesTheOffendingField(): void
+    #[Test]
+    public function rejectionNamesTheOffendingField(): void
     {
         $this->expectExceptionMessage('[RL_8330] Quota limit must be at least 1.');
 
         Quota::of(limit: 0, periodSeconds: 60, burst: 5);
     }
 
-    public function testScalingFloorsTheBurstToo(): void
+    #[Test]
+    public function scalingFloorsTheBurstToo(): void
     {
         $scaled = Quota::perMinute(10, burst: 5)->scaled(0.5);
 
@@ -75,7 +82,8 @@ final class QuotaTest extends TestCase
         self::assertSame(1, Quota::perMinute(3, burst: 3)->scaled(0.01)->burst);
     }
 
-    public function testScalingRejectsZero(): void
+    #[Test]
+    public function scalingRejectsZero(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(RlCode::InvalidScaleFactor->value);
@@ -83,7 +91,8 @@ final class QuotaTest extends TestCase
         Quota::perMinute(10)->scaled(0.0);
     }
 
-    public function testScalingRejectsNonFiniteFactors(): void
+    #[Test]
+    public function scalingRejectsNonFiniteFactors(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionMessage('[RL_8331] Quota scale factor must be a finite number above 0.');

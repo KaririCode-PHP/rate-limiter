@@ -10,6 +10,7 @@ use KaririCode\RateLimiter\Core\Store\InMemoryStore;
 use KaririCode\RateLimiter\Tests\Support\FrozenClock;
 use KaririCode\RateLimiter\ValueObject\Quota;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class InMemoryStoreTest extends TestCase
@@ -24,7 +25,8 @@ final class InMemoryStoreTest extends TestCase
         $this->store = new InMemoryStore($this->clock);
     }
 
-    public function testOnlyAdmittedConsumptionIsStored(): void
+    #[Test]
+    public function onlyAdmittedConsumptionIsStored(): void
     {
         $bucket = new TokenBucket();
         $quota = Quota::perMinute(1);
@@ -40,7 +42,8 @@ final class InMemoryStoreTest extends TestCase
         self::assertCount(0, $this->store);
     }
 
-    public function testExpiredStateIsIgnoredBeforeItIsEvicted(): void
+    #[Test]
+    public function expiredStateIsIgnoredBeforeItIsEvicted(): void
     {
         $bucket = new TokenBucket();
         $quota = Quota::perSecond(1);
@@ -54,7 +57,8 @@ final class InMemoryStoreTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testExpiredKeysAreEvictedAsTheMapGrows(): void
+    #[Test]
+    public function expiredKeysAreEvictedAsTheMapGrows(): void
     {
         $log = new SlidingWindowLog();
         $quota = Quota::perSecond(5); // a key is dead 2 s after its last write
@@ -73,7 +77,8 @@ final class InMemoryStoreTest extends TestCase
         self::assertSame(5, $this->store->evaluate('old-0', $log, $quota, 0)->remaining);
     }
 
-    public function testLiveKeysAreNeverEvicted(): void
+    #[Test]
+    public function liveKeysAreNeverEvicted(): void
     {
         $log = new SlidingWindowLog();
         $quota = Quota::perHour(5);

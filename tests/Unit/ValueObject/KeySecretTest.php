@@ -8,6 +8,7 @@ use KaririCode\RateLimiter\Exception\ConfigurationException;
 use KaririCode\RateLimiter\Exception\RlCode;
 use KaririCode\RateLimiter\ValueObject\KeySecret;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[Group('fail-closed')]
@@ -16,7 +17,8 @@ final class KeySecretTest extends TestCase
     // Two literals, so that the secret scan does not read the test key as a credential.
     private const string SECRET = 'test-' . 'secret-that-is-at-least-32-bytes!';
 
-    public function testDigestIsHmacSha256UnderTheSecret(): void
+    #[Test]
+    public function digestIsHmacSha256UnderTheSecret(): void
     {
         $secret = new KeySecret(self::SECRET);
 
@@ -24,7 +26,8 @@ final class KeySecretTest extends TestCase
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $secret->digest(''));
     }
 
-    public function testDifferentSecretsGiveUnrelatedDigests(): void
+    #[Test]
+    public function differentSecretsGiveUnrelatedDigests(): void
     {
         $a = new KeySecret(self::SECRET);
         $b = new KeySecret(self::SECRET . '?');
@@ -33,7 +36,8 @@ final class KeySecretTest extends TestCase
         self::assertNotSame(hash('sha256', '203.0.113.7'), $a->digest('203.0.113.7'), 'not an unkeyed hash');
     }
 
-    public function testShortSecretsAreRejectedWithoutEchoingThem(): void
+    #[Test]
+    public function shortSecretsAreRejectedWithoutEchoingThem(): void
     {
         try {
             new KeySecret(str_repeat('s', KeySecret::MIN_BYTES - 1));
@@ -46,7 +50,8 @@ final class KeySecretTest extends TestCase
         self::assertSame(64, strlen((new KeySecret(str_repeat('s', KeySecret::MIN_BYTES)))->digest('k')));
     }
 
-    public function testTheSecretNeverAppearsInDebugOutputOrJson(): void
+    #[Test]
+    public function theSecretNeverAppearsInDebugOutputOrJson(): void
     {
         $secret = new KeySecret(self::SECRET);
 
@@ -60,7 +65,8 @@ final class KeySecretTest extends TestCase
         }
     }
 
-    public function testTheSecretCannotBeSerialized(): void
+    #[Test]
+    public function theSecretCannotBeSerialized(): void
     {
         $this->expectException(\Exception::class);
         $this->expectExceptionMessage("Serialization of 'SensitiveParameterValue' is not allowed");
@@ -68,7 +74,8 @@ final class KeySecretTest extends TestCase
         serialize(new KeySecret(self::SECRET));
     }
 
-    public function testTheSecretStaysOutOfStackTraces(): void
+    #[Test]
+    public function theSecretStaysOutOfStackTraces(): void
     {
         try {
             new KeySecret('short-but-sensitive');

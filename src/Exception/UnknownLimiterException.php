@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace KaririCode\RateLimiter\Exception;
 
+use KaririCode\Contract\Exception\Configuration;
 use KaririCode\Exception\NotFoundException;
 
 /**
  * Lookup of a limiter name that was never registered: a boot configuration
  * error. Callers that may ask for an absent name check has() first.
  *
+ * Family: the calling code asked for a limiter its own setup never registered,
+ * so only a change of that code fixes it: `Configuration` (Specification 4.8.1
+ * §8.4, E-075), which an edge answers as a fault of the server. `NotFound`
+ * stays until 5.0.0, so `catch (NotFound)` keeps working (ADR-010).
+ *
  *     8320  notRegistered  RateLimiterRegistry::get() of an unregistered name
  *
- * Preconditions: the message does not repeat the requested name (E-047).
+ * Preconditions: the message does not repeat the requested name (E-047); the
+ * name is the typed `$name`.
  *
  * Thread-safety: an exception belongs to the call that threw it.
  *
@@ -25,8 +32,11 @@ use KaririCode\Exception\NotFoundException;
  *
  * @api
  */
-final class UnknownLimiterException extends NotFoundException
+final class UnknownLimiterException extends NotFoundException implements Configuration
 {
+    /** The name that was asked for, when the caller passed it. */
+    public private(set) ?string $name = null;
+
     private function __construct()
     {
         parent::__construct(
@@ -35,8 +45,11 @@ final class UnknownLimiterException extends NotFoundException
         );
     }
 
-    public static function notRegistered(): self
+    public static function notRegistered(?string $name = null): self
     {
-        return new self();
+        $missing = new self();
+        $missing->name = $name;
+
+        return $missing;
     }
 }

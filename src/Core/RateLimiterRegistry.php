@@ -38,7 +38,7 @@ final readonly class RateLimiterRegistry
     /** @throws UnknownLimiterException 8320 when no limiter has that name */
     public function get(string $name): RateLimiterContract
     {
-        return $this->limiters[$name] ?? throw UnknownLimiterException::notRegistered();
+        return $this->limiters[$name] ?? throw UnknownLimiterException::notRegistered($name);
     }
 
     public function has(string $name): bool

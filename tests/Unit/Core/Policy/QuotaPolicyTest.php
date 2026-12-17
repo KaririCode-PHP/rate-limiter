@@ -18,6 +18,7 @@ use KaririCode\RateLimiter\Tests\Support\FrozenClock;
 use KaririCode\RateLimiter\ValueObject\KeySecret;
 use KaririCode\RateLimiter\ValueObject\Quota;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class QuotaPolicyTest extends TestCase
@@ -25,7 +26,8 @@ final class QuotaPolicyTest extends TestCase
     // Two literals, so that the secret scan does not read the test key as a credential.
     private const string SECRET = 'test-' . 'secret-that-is-at-least-32-bytes!';
 
-    public function testFixedQuotaIsTheSameForEveryKey(): void
+    #[Test]
+    public function fixedQuotaIsTheSameForEveryKey(): void
     {
         $quota = Quota::perMinute(10);
         $policy = new FixedQuota($quota);
@@ -34,7 +36,8 @@ final class QuotaPolicyTest extends TestCase
         self::assertSame($quota, $policy->quotaFor('b'));
     }
 
-    public function testTieredQuotaFollowsThePlanOfEachKey(): void
+    #[Test]
+    public function tieredQuotaFollowsThePlanOfEachKey(): void
     {
         $free = Quota::perHour(100);
         $pro = Quota::perHour(10_000);
@@ -50,7 +53,8 @@ final class QuotaPolicyTest extends TestCase
         self::assertSame($free, $policy->quotaFor('mallory'), 'an unknown tier never upgrades anyone');
     }
 
-    public function testTieredQuotaReadsTheTierOnEveryCall(): void
+    #[Test]
+    public function tieredQuotaReadsTheTierOnEveryCall(): void
     {
         $tier = 'free';
         $policy = new TieredQuota(
@@ -66,7 +70,8 @@ final class QuotaPolicyTest extends TestCase
         self::assertSame(50, $policy->quotaFor('k')->limit);
     }
 
-    public function testTieredQuotaRejectsAnUndefinedFallback(): void
+    #[Test]
+    public function tieredQuotaRejectsAnUndefinedFallback(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(RlCode::InvalidTiers->value);
@@ -93,7 +98,8 @@ final class QuotaPolicyTest extends TestCase
     }
 
     #[DataProvider('pressures')]
-    public function testAdaptiveQuotaShrinksLinearlyWithLoad(float $pressure, int $limit, int $burst): void
+    #[Test]
+    public function adaptiveQuotaShrinksLinearlyWithLoad(float $pressure, int $limit, int $burst): void
     {
         $policy = new AdaptiveQuota(
             base: new FixedQuota(Quota::perMinute(100, burst: 40)),
@@ -108,7 +114,8 @@ final class QuotaPolicyTest extends TestCase
         self::assertSame(60_000, $quota->periodMs);
     }
 
-    public function testAdaptiveQuotaIsStatelessAndReadsTheSignalOnEveryCall(): void
+    #[Test]
+    public function adaptiveQuotaIsStatelessAndReadsTheSignalOnEveryCall(): void
     {
         $signal = new class implements LoadSignal {
             public float $reading = 0.0;
@@ -137,7 +144,8 @@ final class QuotaPolicyTest extends TestCase
     }
 
     #[DataProvider('invalidFloors')]
-    public function testAdaptiveQuotaRejectsFloorsOutsideZeroToOne(float $floor): void
+    #[Test]
+    public function adaptiveQuotaRejectsFloorsOutsideZeroToOne(float $floor): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(RlCode::InvalidFloor->value);
@@ -145,14 +153,16 @@ final class QuotaPolicyTest extends TestCase
         new AdaptiveQuota(new FixedQuota(Quota::perMinute(10)), self::signal(0.0), $floor);
     }
 
-    public function testFloorOfOneDisablesAdaptation(): void
+    #[Test]
+    public function floorOfOneDisablesAdaptation(): void
     {
         $policy = new AdaptiveQuota(new FixedQuota(Quota::perMinute(10)), self::signal(1.0), floor: 1.0);
 
         self::assertSame(10, $policy->quotaFor('k')->limit);
     }
 
-    public function testSaturationTurnsLargeCostsIntoCallerErrors(): void
+    #[Test]
+    public function saturationTurnsLargeCostsIntoCallerErrors(): void
     {
         // Documented on AdaptiveQuota: keep costs <= floor × capacity.
         $limiter = new RateLimiter(

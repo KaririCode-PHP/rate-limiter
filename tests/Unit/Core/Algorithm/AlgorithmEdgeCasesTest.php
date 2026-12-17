@@ -15,6 +15,7 @@ use KaririCode\RateLimiter\ValueObject\Evaluation;
 use KaririCode\RateLimiter\ValueObject\Quota;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /** Behaviour specific to each rule, including the 3.1 defects it must not repeat. */
@@ -22,7 +23,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
 {
     private const int T0 = 1_767_225_600_000;
 
-    public function testTokenBucketRefillsProportionallyAndNeverAboveBurst(): void
+    #[Test]
+    public function tokenBucketRefillsProportionallyAndNeverAboveBurst(): void
     {
         $bucket = new TokenBucket();
         $quota = Quota::perMinute(60, burst: 10);
@@ -33,7 +35,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertSame(10, self::step($bucket, $quota, $state, 0, self::T0 + 3_600_000)->remaining);
     }
 
-    public function testTokenBucketKeyOutlivesARefillSlowerThanOneHour(): void
+    #[Test]
+    public function tokenBucketKeyOutlivesARefillSlowerThanOneHour(): void
     {
         // 3.1 expired every bucket after 3600 s; a daily quota came back full after one hour.
         $bucket = new TokenBucket();
@@ -46,7 +49,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertSame(1, self::step($bucket, $quota, $state, 0, self::T0 + 3_600_000)->remaining);
     }
 
-    public function testTokenBucketDoesNotRefillWhenTheClockMovesBackwards(): void
+    #[Test]
+    public function tokenBucketDoesNotRefillWhenTheClockMovesBackwards(): void
     {
         $bucket = new TokenBucket();
         $state = new AlgorithmState(['tokens' => 2.0, 'ts' => self::T0 + 5_000]);
@@ -56,7 +60,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertSame(2, $evaluation->remaining);
     }
 
-    public function testGcraWithBurstOneSpacesRequestsEvenly(): void
+    #[Test]
+    public function gcraWithBurstOneSpacesRequestsEvenly(): void
     {
         $gcra = new Gcra();
         $quota = Quota::perSecond(10, burst: 1);
@@ -70,7 +75,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertTrue(self::step($gcra, $quota, $state, 1, self::T0 + 100)->allowed);
     }
 
-    public function testGcraAdmitsTheBurstBackToBackThenOnePerInterval(): void
+    #[Test]
+    public function gcraAdmitsTheBurstBackToBackThenOnePerInterval(): void
     {
         $gcra = new Gcra();
         $quota = Quota::perMinute(60, burst: 5);
@@ -83,7 +89,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertSame(['tat'], array_keys($state), 'one number per key');
     }
 
-    public function testFixedWindowAdmitsUpToTwiceTheLimitAcrossABoundary(): void
+    #[Test]
+    public function fixedWindowAdmitsUpToTwiceTheLimitAcrossABoundary(): void
     {
         // Documented trade-off (README §4): cheap state, boundary bursts.
         $window = new FixedWindow();
@@ -100,7 +107,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertSame(10, $admitted);
     }
 
-    public function testSlidingWindowWeighsThePreviousWindowByItsOverlap(): void
+    #[Test]
+    public function slidingWindowWeighsThePreviousWindowByItsOverlap(): void
     {
         $window = new SlidingWindow();
         $quota = Quota::perMinute(10);
@@ -118,7 +126,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertTrue(self::step($window, $quota, $state, 1, $at + 3_000)->allowed);
     }
 
-    public function testSlidingWindowReportsZeroNotNegativeWhenAboveTheLimit(): void
+    #[Test]
+    public function slidingWindowReportsZeroNotNegativeWhenAboveTheLimit(): void
     {
         // 3.1 returned a negative remaining here, and the result constructor threw.
         $window = new SlidingWindow();
@@ -132,7 +141,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertSame(0, $evaluation->result(5)->remaining);
     }
 
-    public function testSlidingLogCountsExactlyOverTheTrailingPeriod(): void
+    #[Test]
+    public function slidingLogCountsExactlyOverTheTrailingPeriod(): void
     {
         $log = new SlidingWindowLog();
         $quota = Quota::perMinute(3);
@@ -147,7 +157,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertTrue(self::step($log, $quota, $state, 1, self::T0 + 60_000)->allowed);
     }
 
-    public function testSlidingLogRecordsOneEntryPerUnitEvenAtTheSameInstant(): void
+    #[Test]
+    public function slidingLogRecordsOneEntryPerUnitEvenAtTheSameInstant(): void
     {
         $log = new SlidingWindowLog();
         $state = [];
@@ -159,7 +170,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testSlidingLogMembersCarryAFreshNoncePerRequest(): void
+    #[Test]
+    public function slidingLogMembersCarryAFreshNoncePerRequest(): void
     {
         // 3.1 used "now:i" as the member: two requests in the same millisecond overwrote each other.
         $log = new SlidingWindowLog();
@@ -184,7 +196,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
     }
 
     #[DataProvider('algorithms')]
-    public function testMalformedStateReadsAsAFreshKey(Algorithm $algorithm): void
+    #[Test]
+    public function malformedStateReadsAsAFreshKey(Algorithm $algorithm): void
     {
         $quota = Quota::perMinute(5);
         $garbage = new AlgorithmState(['tokens' => [1, 2], 'ts' => [3], 'tat' => [4], 'window' => [5], 'count' => [6], 'current' => [7], 'previous' => [8], 'log' => 9]);
@@ -196,7 +209,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
     }
 
     #[DataProvider('algorithms')]
-    public function testShrunkQuotaReportsWithinZeroAndTheNewCapacity(Algorithm $algorithm): void
+    #[Test]
+    public function shrunkQuotaReportsWithinZeroAndTheNewCapacity(Algorithm $algorithm): void
     {
         // AdaptiveQuota can shrink a quota between two calls on the same key,
         // leaving more consumption on record than the new quota allows.
@@ -212,7 +226,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertLessThanOrEqual($capacity, $evaluation->result($capacity)->remaining);
     }
 
-    public function testPartiallyWrittenStateCountsMissingFieldsAsFresh(): void
+    #[Test]
+    public function partiallyWrittenStateCountsMissingFieldsAsFresh(): void
     {
         $window = intdiv(self::T0, 60_000);
         $quota = Quota::perMinute(5);
@@ -224,7 +239,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertSame(5, (new TokenBucket())->evaluate(new AlgorithmState(['tokens' => 1.0]), $quota, 0, self::T0)->remaining);
     }
 
-    public function testTokenBucketRetryCountsThePartiallyRefilledToken(): void
+    #[Test]
+    public function tokenBucketRetryCountsThePartiallyRefilledToken(): void
     {
         $bucket = new TokenBucket();
         $quota = Quota::perMinute(7); // one token every 8571.43 ms
@@ -236,7 +252,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertTrue(self::step($bucket, $quota, $state, 1, self::T0 + 3_000 + 5_572)->allowed);
     }
 
-    public function testSlidingWindowResetWaitsOnlyForThePreviousWindowWhenTheCurrentIsEmpty(): void
+    #[Test]
+    public function slidingWindowResetWaitsOnlyForThePreviousWindowWhenTheCurrentIsEmpty(): void
     {
         $window = new SlidingWindow();
         $state = new AlgorithmState(['window' => intdiv(self::T0, 60_000) - 1, 'current' => 5.0, 'previous' => 0.0]);
@@ -246,7 +263,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertSame(45_000, $peek->resetAfterMs);
     }
 
-    public function testSlidingWindowFullCurrentWindowWaitsIntoTheNextOne(): void
+    #[Test]
+    public function slidingWindowFullCurrentWindowWaitsIntoTheNextOne(): void
     {
         // estimate = 5 × 30/60 + 10 = 12.5; next window at +30 s holds 10 × left/60,
         // which leaves room for one unit once left <= 54 s, i.e. 36 s from now.
@@ -261,7 +279,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertTrue(self::step($window, $quota, $state, 1, $at + 36_000)->allowed);
     }
 
-    public function testSlidingWindowRetryRoundsUp(): void
+    #[Test]
+    public function slidingWindowRetryRoundsUp(): void
     {
         $window = new SlidingWindow();
         $quota = Quota::perMinute(10);
@@ -275,7 +294,8 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertTrue(self::step($window, $quota, $state, 1, $at + 2_143)->allowed);
     }
 
-    public function testSlidingLogLargerCostsWaitForOlderEntriesInOrder(): void
+    #[Test]
+    public function slidingLogLargerCostsWaitForOlderEntriesInOrder(): void
     {
         $log = new SlidingWindowLog();
         $quota = Quota::perMinute(5);

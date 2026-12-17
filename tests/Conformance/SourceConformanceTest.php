@@ -21,6 +21,7 @@ use KaririCode\RateLimiter\Core\RateLimiterRegistry;
 use KaririCode\RateLimiter\Core\Store\InMemoryStore;
 use KaririCode\RateLimiter\Exception\RlCode;
 use KaririCode\RateLimiter\Exception\StoreUnavailableException;
+use KaririCode\RateLimiter\Exception\UnknownLimiterException;
 use KaririCode\RateLimiter\Integration\Http\RateLimitHeaders;
 use KaririCode\RateLimiter\Integration\Http\RateLimitMiddleware;
 use KaririCode\RateLimiter\Tests\Support\FrozenClock;
@@ -30,6 +31,7 @@ use KaririCode\RateLimiter\ValueObject\RateLimitResult;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PhpParser\Node;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -54,7 +56,8 @@ final class SourceConformanceTest extends TestCase
     /** @var list<class-string> */
     private const array FAMILIES = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class];
 
-    public function testEveryFileDeclaresStrictTypesAndExactlyOneMatchingType(): void
+    #[Test]
+    public function everyFileDeclaresStrictTypesAndExactlyOneMatchingType(): void
     {
         foreach (self::files() as $path => $type) {
             $source = self::read($path);
@@ -67,7 +70,8 @@ final class SourceConformanceTest extends TestCase
         }
     }
 
-    public function testEveryTypeDocumentsTheFiveCriteria(): void
+    #[Test]
+    public function everyTypeDocumentsTheFiveCriteria(): void
     {
         // §17: C1 role (the summary), C2 preconditions and thread-safety, C3 side effects, C4 example, C5 references.
         foreach (self::types() as $type) {
@@ -79,7 +83,8 @@ final class SourceConformanceTest extends TestCase
         }
     }
 
-    public function testConcreteClassesAreFinalAndReadonlyUnlessListed(): void
+    #[Test]
+    public function concreteClassesAreFinalAndReadonlyUnlessListed(): void
     {
         $mutable = [];
         foreach (self::types() as $type) {
@@ -96,7 +101,8 @@ final class SourceConformanceTest extends TestCase
         self::assertSame(array_keys(self::MUTABLE), $mutable);
     }
 
-    public function testNoPropertyHooksAndNoMutableStaticState(): void
+    #[Test]
+    public function noPropertyHooksAndNoMutableStaticState(): void
     {
         // E-040: no hook on a readonly property; §12: no static state survives between requests.
         foreach (self::types() as $type) {
@@ -111,7 +117,8 @@ final class SourceConformanceTest extends TestCase
         }
     }
 
-    public function testNoSerializationMagicOrVagueNames(): void
+    #[Test]
+    public function noSerializationMagicOrVagueNames(): void
     {
         $banned = ['toarray', 'fromarray', 'tojson', 'jsonserialize', 'serialize', 'unserialize'];
         foreach (self::types() as $type) {
@@ -134,7 +141,8 @@ final class SourceConformanceTest extends TestCase
         }
     }
 
-    public function testEnumsArePure(): void
+    #[Test]
+    public function enumsArePure(): void
     {
         $enums = 0;
         foreach (self::types() as $type) {
@@ -148,7 +156,8 @@ final class SourceConformanceTest extends TestCase
         self::assertSame(2, $enums, 'FailureMode and the error-code table RlCode are the only enums');
     }
 
-    public function testInheritanceWithinTheComponentStaysShallow(): void
+    #[Test]
+    public function inheritanceWithinTheComponentStaysShallow(): void
     {
         foreach (self::types() as $type) {
             $depth = 0;
@@ -159,7 +168,8 @@ final class SourceConformanceTest extends TestCase
         }
     }
 
-    public function testEveryExceptionHasOneContractFamilyAndCodesFromTheEcosystemRange(): void
+    #[Test]
+    public function everyExceptionHasOneContractFamilyAndCodesFromTheEcosystemRange(): void
     {
         $exceptions = 0;
         foreach (self::types() as $type) {
@@ -171,7 +181,9 @@ final class SourceConformanceTest extends TestCase
             self::assertNotFalse($base, $type->getName());
             self::assertSame('KaririCode\\Exception', $base->getNamespaceName(), $type->getName() . ' extends a kariricode/exception family base (ADR-009)');
             $families = array_values(array_filter(self::FAMILIES, static fn(string $family): bool => $type->implementsInterface($family)));
-            self::assertCount(1, $families, $type->getName() . ' implements exactly one family (contract 2.11.0, §8.4)');
+            // UnknownLimiterException keeps NotFound beside Configuration until 5.0.0 (E-075; ADR-010).
+            $expected = $type->getName() === UnknownLimiterException::class ? 2 : 1;
+            self::assertCount($expected, $families, $type->getName() . ' implements the families of ADR-010 (§8.4)');
             $own = array_filter($type->getReflectionConstants(), static fn(\ReflectionClassConstant $constant): bool => $constant->getDeclaringClass()->getName() === $type->getName());
             self::assertSame([], $own, $type->getName() . ': codes live in RlCode, not in class constants');
         }
@@ -191,7 +203,8 @@ final class SourceConformanceTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testMessagesNeverRepeatTheRejectedValue(): void
+    #[Test]
+    public function messagesNeverRepeatTheRejectedValue(): void
     {
         // E-047: messages reach logs; they state the rule, never the input.
         $store = new InMemoryStore(new FrozenClock());
@@ -242,7 +255,8 @@ final class SourceConformanceTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testCatchBlocksNeverFailOpenSilently(): void
+    #[Test]
+    public function catchBlocksNeverFailOpenSilently(): void
     {
         // A catch either rethrows or hands the decision to the explicit FailureMode (ADR-003).
         foreach (array_keys(self::files()) as $path) {
@@ -259,7 +273,8 @@ final class SourceConformanceTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testNoDebugOutputSuperglobalsSuppressionsOrWeakRandomness(): void
+    #[Test]
+    public function noDebugOutputSuperglobalsSuppressionsOrWeakRandomness(): void
     {
         $bannedTokens = [T_EVAL => 'eval', T_EXIT => 'exit/die', T_ECHO => 'echo', T_PRINT => 'print', T_INLINE_HTML => 'inline HTML'];
         $bannedCalls = ['var_dump', 'print_r', 'debug_zval_dump', 'error_log', 'rand', 'mt_rand', 'uniqid', 'lcg_value', 'shuffle', 'array_rand'];
@@ -282,7 +297,8 @@ final class SourceConformanceTest extends TestCase
         }
     }
 
-    public function testAlgorithmsNeverReadTheApplicationClock(): void
+    #[Test]
+    public function algorithmsNeverReadTheApplicationClock(): void
     {
         // ADR-002: the clock is Redis TIME (or the store's PSR-20 clock), never the node's.
         $clockCalls = ['time', 'microtime', 'hrtime', 'date', 'gmdate', 'gettimeofday', 'date_create'];
@@ -303,7 +319,8 @@ final class SourceConformanceTest extends TestCase
         }
     }
 
-    public function testAdrAndSpecReferencesResolve(): void
+    #[Test]
+    public function adrAndSpecReferencesResolve(): void
     {
         $documents = array_merge(
             array_keys(self::files()),

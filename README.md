@@ -5,6 +5,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 Atomic, distributed rate limiting: token bucket, GCRA, fixed and sliding windows and a sliding log, run in Redis.
 
@@ -216,7 +217,7 @@ The provider implements `KaririCode\Contract\DI\ServiceProvider`. `FailureMode::
 | `tests` | 19 | Unit, Integration (Redis), Conformance |
 | `tools` | 4 | the ecosystem complexity checker and its baseline, secret scan, SBOM |
 
-Details: [docs/README.md](docs/README.md). Quality gates and measured results: [QD-V460](docs/quality/QD-V460-COMPLIANCE.md). Working on the package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy: [SECURITY.md](SECURITY.md).
+Details: [docs/README.md](docs/README.md). Quality gates and measured results: [QD-V480](docs/quality/QD-V480-COMPLIANCE.md). Working on the package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy: [SECURITY.md](SECURITY.md).
 
 ## Ecosystem
 
@@ -233,7 +234,7 @@ Consumers that only receive the port (DataFlow, ProcessorPipeline, Observability
 
 ## Errors
 
-Codes come from block 8300–8399, which CODE-BLOCKS.md of `kariricode/exception` registers for the RateLimiter under the prefix RL. `$e->errorCode` is the `RlCode` case and `getCode()` its integer; messages start with `[RL_83xx]` and never repeat the rejected value (Spec V4.3.3 E-047). Each exception extends the `kariricode/exception` base of one family of `kariricode/contract` 2.11 (ADR-009).
+Codes come from block 8300–8399, which CODE-BLOCKS.md of `kariricode/exception` registers for the RateLimiter under the prefix RL. `$e->errorCode` is the `RlCode` case and `getCode()` its integer; messages start with `[RL_83xx]` and never repeat the rejected value (E-047); the data a handler needs is typed: `$setting` and `$minimum` of a configuration failure, `$cost` and `$capacity` of RL-8301, `$errorClass` of RL-8311, `$name` of RL-8320. Each exception extends the `kariricode/exception` base of one family of `kariricode/contract` 2.11 (ADR-009); RL-8320 is also `Configuration`, which an edge reads first, and three classes carry several codes until 5.0.0 ([ADR-010](docs/adr/ADR-010-specification-4-8-1.md)).
 
 | Code | `RlCode` case | Exception (family) | Factory | Meaning |
 |---|---|---|---|---|
@@ -241,9 +242,9 @@ Codes come from block 8300–8399, which CODE-BLOCKS.md of `kariricode/exception
 | RL-8301 | `CostAboveCapacity` | `ValidationException` (Validation) | `costAboveCapacity` | the cost can never be admitted; check `capacityFor()` first |
 | RL-8302 | `InvalidDecision` | `ValidationException` (Validation) | `invalidDecision` | a `RateLimitResult` outside its invariants |
 | RL-8310 | `StoreUnreachable` | `StoreUnavailableException` (Runtime) | `unreachable` | connection error or timeout |
-| RL-8311 | `CommandRejected` | `StoreUnavailableException` (Runtime) | `commandRejected` | Redis error reply (only its class is kept) |
+| RL-8311 | `CommandRejected` | `StoreUnavailableException` (Runtime) | `commandRejected` | Redis error reply (only its class is kept, in `$errorClass`) |
 | RL-8312 | `MalformedReply` | `StoreUnavailableException` (Runtime) | `malformedReply` | unexpected script reply |
-| RL-8320 | `UnknownLimiter` | `UnknownLimiterException` (NotFound) | `notRegistered` | registry lookup of an unregistered name |
+| RL-8320 | `UnknownLimiter` | `UnknownLimiterException` (Configuration; NotFound until 5.0.0) | `notRegistered` | registry lookup of an unregistered name |
 | RL-8330 | `InvalidQuota` | `ConfigurationException` (Configuration) | `invalidQuota` | quota limit, period or burst below 1 |
 | RL-8331 | `InvalidScaleFactor` | `ConfigurationException` (Configuration) | `invalidScaleFactor` | `Quota::scaled()` factor not finite and above 0 |
 | RL-8332 | `InvalidName` | `ConfigurationException` (Configuration) | `invalidName` | limiter or header policy name |
@@ -255,18 +256,18 @@ Codes come from block 8300–8399, which CODE-BLOCKS.md of `kariricode/exception
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | RL 8300–8399 |
 
 ## Compatibility
 
-The 33 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 33 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
@@ -281,13 +282,25 @@ composer check     # every gate: style, static analysis, complexity, tests, muta
 composer test      # the test suites
 composer mutation  # mutation testing
 composer security  # Composer audit and the secret scan
+composer perf-cachegrind  # instruction lanes of attempt() and of the middleware (needs Valgrind)
 composer sbom      # CycloneDX SBOM
 ```
+
+An API checks a quota for every request it serves, so `composer
+perf-cachegrind` keeps the speed of `RateLimiter::attempt()` and of the PSR-15
+middleware: it counts the instructions of the lanes in
+[tools/quality](tools/quality), with OPcache and with the JIT, and fails when
+one grows more than 1% over the baseline committed in
+`tools/quality/devkit-instructions.json` (KaririCode Specification 4.8.1
+§13.4). With Devkit 1.9.0, run it with `opcache.file_update_protection=0` in
+a file of `PHP_INI_SCAN_DIR`, or the first lane can count about 240,000
+instructions more ([ADR-010](docs/adr/ADR-010-specification-4-8-1.md)).
 
 ## Documentation
 
 - [SPEC-001: kariricode/rate-limiter 4.0.0](docs/spec/SPEC-001-rate-limiter.md)
-- [Architecture decision records](docs/adr) (9)
+- [Architecture decision records](docs/adr) (10)
+- [QD-V480-COMPLIANCE: kariricode/rate-limiter](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/rate-limiter](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/rate-limiter 4.0.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [KaririCode\RateLimiter — Documentation](docs/README.md)

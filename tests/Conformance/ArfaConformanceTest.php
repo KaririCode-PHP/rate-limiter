@@ -25,6 +25,7 @@ use KaririCode\RateLimiter\ValueObject\KeySecret;
 use KaririCode\RateLimiter\ValueObject\Quota;
 use KaririCode\RateLimiter\ValueObject\RateLimitResult;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -40,13 +41,14 @@ final class ArfaConformanceTest extends TestCase
 
     private const string ROOT = __DIR__ . '/../..';
 
-    public function testComposerDeclaresLevelsSpecAndTheContractDependency(): void
+    #[Test]
+    public function composerDeclaresLevelsSpecAndTheContractDependency(): void
     {
         $extra = self::kariricode();
 
         self::assertSame(['version' => '1.3', 'level' => 1], $extra['arfa'] ?? null, 'gate G4');
         self::assertSame(['version' => '5.0', 'level' => 2], $extra['asvs'] ?? null, 'gate G4');
-        self::assertSame('4.6.0', $extra['spec'] ?? null, 'E-044');
+        self::assertSame('4.8.1', $extra['spec'] ?? null, 'E-044');
 
         $composer = self::composer();
         $require = $composer['require'] ?? null;
@@ -58,7 +60,8 @@ final class ArfaConformanceTest extends TestCase
         self::assertDirectoryDoesNotExist(self::ROOT . '/contract-proposal', 'the proposal now lives in kariricode/contract');
     }
 
-    public function testP1ValuesAndEventsAreImmutable(): void
+    #[Test]
+    public function p1ValuesAndEventsAreImmutable(): void
     {
         foreach (['src/ValueObject', 'src/Event'] as $directory) {
             foreach (self::classesIn($directory) as $class) {
@@ -77,7 +80,8 @@ final class ArfaConformanceTest extends TestCase
         self::assertTrue((new \ReflectionClass(AdaptiveQuota::class))->isReadOnly(), 'P3 policy keeps no per-process state');
     }
 
-    public function testP4OnlyTheEdgeKnowsAboutHttpAndRedis(): void
+    #[Test]
+    public function p4OnlyTheEdgeKnowsAboutHttpAndRedis(): void
     {
         foreach (self::sources() as $path => $source) {
             if (!str_starts_with($path, 'src/Integration/')) {
@@ -91,7 +95,8 @@ final class ArfaConformanceTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testP5EveryAttemptIsObservableWithoutTheRawKey(): void
+    #[Test]
+    public function p5EveryAttemptIsObservableWithoutTheRawKey(): void
     {
         $events = new RecordingDispatcher();
         $healthy = new RateLimiter(
@@ -124,7 +129,8 @@ final class ArfaConformanceTest extends TestCase
         self::assertStringNotContainsString('123.456.789-09', serialize($events->events), 'keys are redacted to a digest');
     }
 
-    public function testCouplingGoesThroughTheContractPackage(): void
+    #[Test]
+    public function couplingGoesThroughTheContractPackage(): void
     {
         self::assertTrue((new \ReflectionClass(RateLimiter::class))->implementsInterface(RateLimiterContract::class));
         self::assertTrue((new \ReflectionClass(RateLimitResult::class))->implementsInterface(RateLimitDecision::class));
@@ -141,7 +147,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testContractDecisionIsReadThroughPropertiesOnly(): void
+    #[Test]
+    public function contractDecisionIsReadThroughPropertiesOnly(): void
     {
         $decision = new \ReflectionClass(RateLimitDecision::class);
 

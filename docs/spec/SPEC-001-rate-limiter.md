@@ -178,9 +178,9 @@ Denials are values (`allowed: false`). Exceptions are reserved for caller and co
 | RL-8301 | `ValidationException` (Validation) | `costAboveCapacity` | `cost > capacityFor(key)`, before the store is touched |
 | RL-8302 | `ValidationException` (Validation) | `invalidDecision` | `RateLimitResult` with limit < 1, remaining outside [0, limit] or a negative reset |
 | RL-8310 | `StoreUnavailableException` (Runtime) | `unreachable` | connection error or timeout; `previous` is the `RedisException` |
-| RL-8311 | `StoreUnavailableException` (Runtime) | `commandRejected` | Redis error reply; only its leading class (`WRONGTYPE`, `OOM`…) is kept |
+| RL-8311 | `StoreUnavailableException` (Runtime) | `commandRejected` | Redis error reply; only its leading class (`WRONGTYPE`, `OOM`…) is kept, as `$errorClass` |
 | RL-8312 | `StoreUnavailableException` (Runtime) | `malformedReply` | reply is not four integers |
-| RL-8320 | `UnknownLimiterException` (NotFound) | `notRegistered` | `RateLimiterRegistry::get()` of an unregistered name; `has()` avoids it (E-036) |
+| RL-8320 | `UnknownLimiterException` (Configuration; NotFound until 5.0.0, ADR-010) | `notRegistered` | `RateLimiterRegistry::get()` of an unregistered name, kept as `$name`; `has()` avoids it (E-036) |
 | RL-8330 | `ConfigurationException` (Configuration) | `invalidQuota` | quota limit, period or burst below 1 |
 | RL-8331 | `ConfigurationException` (Configuration) | `invalidScaleFactor` | `Quota::scaled()` with a factor that is not finite and above 0 |
 | RL-8332 | `ConfigurationException` (Configuration) | `invalidName` | limiter or header policy name |
