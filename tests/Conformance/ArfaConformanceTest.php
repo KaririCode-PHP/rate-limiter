@@ -61,7 +61,7 @@ final class ArfaConformanceTest extends TestCase
     }
 
     #[Test]
-    public function P1ValuesAndEventsAreImmutable(): void
+    public function p1ValuesAndEventsAreImmutable(): void
     {
         foreach (['src/ValueObject', 'src/Event'] as $directory) {
             foreach (self::classesIn($directory) as $class) {
@@ -81,7 +81,7 @@ final class ArfaConformanceTest extends TestCase
     }
 
     #[Test]
-    public function P4OnlyTheEdgeKnowsAboutHttpAndRedis(): void
+    public function p4OnlyTheEdgeKnowsAboutHttpAndRedis(): void
     {
         foreach (self::sources() as $path => $source) {
             if (!str_starts_with($path, 'src/Integration/')) {
@@ -96,7 +96,7 @@ final class ArfaConformanceTest extends TestCase
 
     #[Group('fail-closed')]
     #[Test]
-    public function P5EveryAttemptIsObservableWithoutTheRawKey(): void
+    public function p5EveryAttemptIsObservableWithoutTheRawKey(): void
     {
         $events = new RecordingDispatcher();
         $healthy = new RateLimiter(

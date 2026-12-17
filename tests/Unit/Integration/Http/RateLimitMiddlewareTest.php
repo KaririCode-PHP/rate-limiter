@@ -127,7 +127,7 @@ final class RateLimitMiddlewareTest extends TestCase
 
     #[Group('fail-closed')]
     #[Test]
-    public function AForgedForwardedForDoesNotBuyAFreshQuota(): void
+    public function aForgedForwardedForDoesNotBuyAFreshQuota(): void
     {
         $middleware = $this->middleware(Quota::perMinute(1));
         $middleware->process(self::request('203.0.113.7'), $this->handler);
