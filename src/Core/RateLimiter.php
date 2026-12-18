@@ -47,7 +47,7 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  */
 final readonly class RateLimiter implements RateLimiterContract
 {
-    private const string NAME = '/^[a-z0-9][a-z0-9_-]{0,63}$/';
+    private const string NAME = '/\A[a-z0-9][a-z0-9_-]{0,63}\z/';
 
     /** @throws ConfigurationException 8332 when the name cannot be part of a storage key */
     public function __construct(

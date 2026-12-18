@@ -149,6 +149,7 @@ final class RateLimiterTest extends TestCase
         yield 'colon breaks the key layout' => ['api:v1'];
         yield 'leading dash' => ['-api'];
         yield '65 chars' => [str_repeat('a', 65)];
+        yield 'a trailing newline' => ["api\n"];
     }
 
     #[DataProvider('invalidNames')]

@@ -139,7 +139,7 @@ $middleware = new RateLimitMiddleware(
 );
 ```
 
-Responses carry `RateLimit-Policy` and `RateLimit` (draft-ietf-httpapi-ratelimit-headers-11, not yet an RFC). Denials are `429` with `Retry-After` and an RFC 9457 problem body, and their `RateLimit` window `t` ends with `Retry-After` (draft §6); `legacy: true` adds `X-RateLimit-Limit`/`X-RateLimit-Remaining`. Never key on raw `X-Forwarded-For`: clients forge it to get a fresh quota per request.
+Responses carry `RateLimit-Policy` (`q` the limit, `w` the window) and `RateLimit` (`a` the available quota, `w` the effective window), from draft-ietf-httpapi-ratelimit-headers-12, not yet an RFC. Denials are `429` with `Retry-After` and an RFC 9457 problem body, and their effective window `w` ends with `Retry-After` (draft §5); `legacy: true` adds `X-RateLimit-Limit`/`X-RateLimit-Remaining`. Never key on raw `X-Forwarded-For`: clients forge it to get a fresh quota per request.
 
 ## Observability
 

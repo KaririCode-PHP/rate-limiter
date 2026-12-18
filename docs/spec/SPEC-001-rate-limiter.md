@@ -194,12 +194,12 @@ Sub-ranges: 8300–8309 Validation, 8310–8319 Runtime, 8320–8329 NotFound, 8
 
 ## 9. HTTP mapping
 
-Fields from draft-ietf-httpapi-ratelimit-headers-11 (May 2026, work in progress), isolated in `RateLimitHeaders`:
+Fields from draft-ietf-httpapi-ratelimit-headers-12 (November 2026, work in progress), isolated in `RateLimitHeaders`:
 
 | Field | Value |
 |---|---|
 | `RateLimit-Policy` | `"{policy}";q={limit};w={windowSeconds}` |
-| `RateLimit` | `"{policy}";r={remaining};t={t}` — `t = resetAfter` when allowed; `t = retryAfter` when denied, because the draft (§6) says `Retry-After` should not point earlier than the end of the effective window |
+| `RateLimit` | `"{policy}";a={remaining};w={w}` — `a` is the available quota; `w`, the effective window, is the number of seconds within which the client can use no more than `a`: `w = resetAfter` when allowed, which never understates the limit of an algorithm that refills; `w = retryAfter` when denied, because the draft (§5) says `Retry-After` should not point earlier than the end of the effective window. Draft 12 renamed the `r` and `t` of draft 11 |
 | `Retry-After` | on denials only, in seconds (RFC 9110 §10.2.3) |
 | `X-RateLimit-Limit`, `X-RateLimit-Remaining` | only with `legacy: true`; no `X-RateLimit-Reset`, whose meaning varies between implementations |
 
@@ -286,7 +286,7 @@ This component declares no hooks (SourceConformanceTest). `RateLimitResult` sati
 
 - ITU-T Recommendation I.371 — Generic Cell Rate Algorithm.
 - Redis documentation — *Scripting with Lua*, *EVAL*, Redis Cluster specification.
-- draft-ietf-httpapi-ratelimit-headers-11, *RateLimit header fields for HTTP*, IETF, May 2026 (work in progress).
+- draft-ietf-httpapi-ratelimit-headers-12, *RateLimit header fields for HTTP*, IETF, November 2026 (work in progress).
 - RFC 2104 (HMAC) · RFC 6585 §4 · RFC 9110 §10.2.3 · RFC 9457 · RFC 9651 (Structured Field Values).
 - OWASP ASVS 5.0 (V2.4, V6.1, V6.3) · OWASP Top 10:2025.
 - PHP 8.4 property hooks RFC · PSR-14 · PSR-15 · PSR-20.
