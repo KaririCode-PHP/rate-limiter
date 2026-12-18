@@ -63,7 +63,7 @@ final class RateLimitMiddlewareTest extends TestCase
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(1, $this->handler->calls);
         self::assertSame('"api";q=10;w=60', $response->getHeaderLine('RateLimit-Policy'));
-        self::assertSame('"api";r=9;t=6', $response->getHeaderLine('RateLimit'));
+        self::assertSame('"api";a=9;w=6', $response->getHeaderLine('RateLimit'));
         self::assertFalse($response->hasHeader('Retry-After'));
         self::assertFalse($response->hasHeader('X-RateLimit-Limit'));
     }
@@ -79,7 +79,7 @@ final class RateLimitMiddlewareTest extends TestCase
         self::assertSame(429, $response->getStatusCode());
         self::assertSame(1, $this->handler->calls, 'a denied request never reaches the handler');
         self::assertSame('60', $response->getHeaderLine('Retry-After'));
-        self::assertSame('"api";r=0;t=60', $response->getHeaderLine('RateLimit'));
+        self::assertSame('"api";a=0;w=60', $response->getHeaderLine('RateLimit'));
         self::assertSame('application/problem+json', $response->getHeaderLine('Content-Type'));
         self::assertSame(
             ['type' => 'about:blank', 'title' => 'Too Many Requests', 'status' => 429, 'detail' => 'Retry after 60 second(s).'],
@@ -90,18 +90,18 @@ final class RateLimitMiddlewareTest extends TestCase
     #[Test]
     public function onDenialTheEffectiveWindowEndsWithRetryAfter(): void
     {
-        // draft-ietf-httpapi-ratelimit-headers-11 §6: Retry-After should not
+        // draft-ietf-httpapi-ratelimit-headers-12 §5: Retry-After should not
         // point earlier than the end of the effective window.
         $middleware = $this->middleware(Quota::perMinute(10));
         for ($i = 0; $i < 10; $i++) {
             $allowed = $middleware->process(self::request('203.0.113.7'), $this->handler);
         }
-        self::assertSame('"api";r=0;t=60', $allowed->getHeaderLine('RateLimit'), 'allowed: time to full quota');
+        self::assertSame('"api";a=0;w=60', $allowed->getHeaderLine('RateLimit'), 'allowed: time to full quota');
 
         $denied = $middleware->process(self::request('203.0.113.7'), $this->handler);
 
         self::assertSame('6', $denied->getHeaderLine('Retry-After'));
-        self::assertSame('"api";r=0;t=6', $denied->getHeaderLine('RateLimit'));
+        self::assertSame('"api";a=0;w=6', $denied->getHeaderLine('RateLimit'));
     }
 
     #[Test]
@@ -143,7 +143,7 @@ final class RateLimitMiddlewareTest extends TestCase
         $middleware = $this->middleware(Quota::perMinute(3), cost: 2);
 
         $first = $middleware->process(self::request('203.0.113.7'), $this->handler);
-        self::assertSame('"api";r=1;t=40', $first->getHeaderLine('RateLimit'));
+        self::assertSame('"api";a=1;w=40', $first->getHeaderLine('RateLimit'));
         self::assertSame(429, $middleware->process(self::request('203.0.113.7'), $this->handler)->getStatusCode());
     }
 
@@ -168,7 +168,7 @@ final class RateLimitMiddlewareTest extends TestCase
         $response = $middleware->process(self::request('203.0.113.7'), $this->handler);
 
         self::assertSame('"burst";q=2;w=1', $response->getHeaderLine('RateLimit-Policy'));
-        self::assertSame('"burst";r=1;t=1', $response->getHeaderLine('RateLimit'));
+        self::assertSame('"burst";a=1;w=1', $response->getHeaderLine('RateLimit'));
     }
 
     #[Test]
@@ -187,6 +187,15 @@ final class RateLimitMiddlewareTest extends TestCase
         $this->expectExceptionCode(RlCode::InvalidName->value);
 
         new RateLimitHeaders(policy: 'API "v1"', windowSeconds: 60);
+    }
+
+    #[Test]
+    public function headersRejectAPolicyNameWithATrailingNewline(): void
+    {
+        $this->expectException(ConfigurationException::class);
+        $this->expectExceptionCode(RlCode::InvalidName->value);
+
+        new RateLimitHeaders(policy: "api\n", windowSeconds: 60);
     }
 
     #[Test]
@@ -214,7 +223,7 @@ final class RateLimitMiddlewareTest extends TestCase
 
         self::assertSame(429, $response->getStatusCode());
         self::assertSame('1', $response->getHeaderLine('Retry-After'));
-        self::assertSame('"api";r=0;t=1', $response->getHeaderLine('RateLimit'));
+        self::assertSame('"api";a=0;w=1', $response->getHeaderLine('RateLimit'));
         self::assertSame(0, $this->handler->calls);
     }
 
@@ -240,7 +249,7 @@ final class RateLimitMiddlewareTest extends TestCase
 
         self::assertSame('3', $response->getHeaderLine('Retry-After'));
         self::assertSame('"api";q=5;w=60', $response->getHeaderLine('RateLimit-Policy'));
-        self::assertSame('"api";r=0;t=3', $response->getHeaderLine('RateLimit'));
+        self::assertSame('"api";a=0;w=3', $response->getHeaderLine('RateLimit'));
     }
 
     private function middleware(Quota $quota, ?RateLimitHeaders $headers = null, int $cost = 1): RateLimitMiddleware

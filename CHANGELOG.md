@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [4.2.0] — 2026-12-18
+
+### Changed
+
+- `RateLimit` follows draft-ietf-httpapi-ratelimit-headers-12, which
+  renamed the parameters of draft 11: `"{policy}";a={available};w={window}`
+  instead of `r` and `t`, with the same values (`w` is the time to a full
+  quota while allowed and the Retry-After delay on a denial).
+  `RateLimit-Policy` keeps `q` and `w`. A client that parsed `r` and `t`
+  reads `a` and `w`.
+
+### Fixed
+
+- A limiter name or a header policy name with a trailing newline was
+  accepted: the patterns ended with `$`, which also matches before a final
+  newline. They end with `\z`.
+
 ## [4.1.0] — 2026-12-17
 
 Conformance with KaririCode Specification 4.8.1 (ADR-010). Nothing a 4.0

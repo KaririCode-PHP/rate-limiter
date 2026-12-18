@@ -107,7 +107,7 @@ Database 15 of `REDIS_HOST` is flushed by the Redis suite, which is why mutation
 
 - ITU-T Recommendation I.371, *Traffic control and congestion control in B-ISDN* — GCRA.
 - Redis documentation, *Scripting with Lua* and *EVAL* — atomicity, `TIME`, script cache, declared keys.
-- R. Polli, A. Martinez, D. Miller, *RateLimit header fields for HTTP*, draft-ietf-httpapi-ratelimit-headers-11 (May 2026) — work in progress.
+- R. Polli, A. Martinez, D. Miller, *RateLimit header fields for HTTP*, draft-ietf-httpapi-ratelimit-headers-12 (November 2026) — work in progress.
 - RFC 2104 (HMAC) · RFC 6585 §4 (429) · RFC 9110 §10.2.3 (Retry-After) · RFC 9457 (Problem Details).
 - OWASP ASVS 5.0 · OWASP Top 10:2025.
 - PSR-14 (Event Dispatcher) · PSR-15 (HTTP Handlers) · PSR-20 (Clock).

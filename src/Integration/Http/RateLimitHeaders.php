@@ -13,12 +13,15 @@ use Psr\Http\Message\ResponseInterface;
  * instead of discovering the limit by failing.
  *
  * Fields: RateLimit-Policy and RateLimit from
- * draft-ietf-httpapi-ratelimit-headers-11 (a draft; revisit when it becomes
+ * draft-ietf-httpapi-ratelimit-headers-12 (a draft; revisit when it becomes
  * an RFC), Retry-After on denials (RFC 9110 §10.2.3) and, opt-in, the legacy
- * X-RateLimit-Limit and X-RateLimit-Remaining. `q` is the decision's limit
- * (bucket capacity or window limit); `t` is the time to a full quota while
- * allowed and the same instant as Retry-After on a denial, because the draft
- * (§6) says Retry-After should not point earlier than the end of the
+ * X-RateLimit-Limit and X-RateLimit-Remaining. In the policy, `q` is the
+ * decision's limit (bucket capacity or window limit) and `w` the window. In
+ * RateLimit, `a` is the available quota and `w` the effective window, the
+ * seconds within which the client can use no more than `a`: the time to a
+ * full quota while allowed, which never understates the limit of a refilling
+ * bucket, and the same instant as Retry-After on a denial, because the draft
+ * (§5) says Retry-After should not point earlier than the end of the
  * effective window.
  *
  * Preconditions: the policy name matches [a-z0-9][a-z0-9_-]{0,63}; the window
@@ -30,13 +33,14 @@ use Psr\Http\Message\ResponseInterface;
  *
  * Example: `(new RateLimitHeaders(policy: 'api', windowSeconds: 60))->apply($response, $decision)`
  *
- * References: draft-ietf-httpapi-ratelimit-headers-11; RFC 9110 §10.2.3; SPEC-001 §9.
+ * References: draft-ietf-httpapi-ratelimit-headers-12 §2, §3, §5; RFC 9110
+ * §10.2.3; SPEC-001 §9.
  *
  * @api
  */
 final readonly class RateLimitHeaders
 {
-    private const string POLICY = '/^[a-z0-9][a-z0-9_-]{0,63}$/';
+    private const string POLICY = '/\A[a-z0-9][a-z0-9_-]{0,63}\z/';
 
     /** @throws ConfigurationException 8332 for an invalid policy name, 8336 for a window below 1 second */
     public function __construct(
@@ -57,7 +61,7 @@ final readonly class RateLimitHeaders
         $response = $response
             ->withHeader('RateLimit-Policy', sprintf('"%s";q=%d;w=%d', $this->policy, $decision->limit, $this->windowSeconds))
             ->withHeader('RateLimit', sprintf(
-                '"%s";r=%d;t=%d',
+                '"%s";a=%d;w=%d',
                 $this->policy,
                 $decision->remaining,
                 $decision->allowed ? $decision->resetAfter : $decision->retryAfter,
