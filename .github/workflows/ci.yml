@@ -53,7 +53,7 @@ jobs:
       - name: Validate composer.json and the committed lock file
         run: composer validate --strict
 
-      - name: Install the locked runtime and nyholm/psr7
+      - name: Install the locked runtime and kariricode/http
         run: composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-plugins
 
       - name: Install kcode ${{ env.KCODE_VERSION }}, checksum verified
@@ -125,7 +125,7 @@ jobs:
           coverage: none
           tools: none
 
-      - name: Install the locked runtime and nyholm/psr7
+      - name: Install the locked runtime and kariricode/http
         run: composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-plugins
 
       - name: Install kcode ${{ env.KCODE_VERSION }}, checksum verified

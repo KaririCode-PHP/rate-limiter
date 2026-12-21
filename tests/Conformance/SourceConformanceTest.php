@@ -11,6 +11,7 @@ use KaririCode\Contract\Exception\NotFound;
 use KaririCode\Contract\Exception\Protocol;
 use KaririCode\Contract\Exception\Runtime;
 use KaririCode\Contract\Exception\Validation;
+use KaririCode\Http\Core\Factory\HttpFactory;
 use KaririCode\RateLimiter\Contract\LoadSignal;
 use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
 use KaririCode\RateLimiter\Core\Policy\AdaptiveQuota;
@@ -28,7 +29,6 @@ use KaririCode\RateLimiter\Tests\Support\FrozenClock;
 use KaririCode\RateLimiter\ValueObject\KeySecret;
 use KaririCode\RateLimiter\ValueObject\Quota;
 use KaririCode\RateLimiter\ValueObject\RateLimitResult;
-use Nyholm\Psr7\Factory\Psr17Factory;
 use PhpParser\Node;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -210,7 +210,7 @@ final class SourceConformanceTest extends TestCase
         $store = new InMemoryStore(new FrozenClock());
         $secret = new KeySecret(self::SECRET);
         $limiter = new RateLimiter(name: 'api', algorithm: new TokenBucket(), quotas: new FixedQuota(Quota::perMinute(3)), store: $store, secret: $secret);
-        $factory = new Psr17Factory();
+        $factory = new HttpFactory();
         $signal = new readonly class implements LoadSignal {
             public function pressure(): float
             {

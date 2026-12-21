@@ -14,6 +14,7 @@ declare(strict_types=1);
  * expected one fails (ADR-010).
  */
 
+use KaririCode\Http\Core\Factory\HttpFactory;
 use KaririCode\RateLimiter\Core\Algorithm\SlidingWindow;
 use KaririCode\RateLimiter\Core\Policy\FixedQuota;
 use KaririCode\RateLimiter\Core\RateLimiter;
@@ -22,7 +23,6 @@ use KaririCode\RateLimiter\Integration\Http\RateLimitHeaders;
 use KaririCode\RateLimiter\Integration\Http\RateLimitMiddleware;
 use KaririCode\RateLimiter\ValueObject\KeySecret;
 use KaririCode\RateLimiter\ValueObject\Quota;
-use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -63,7 +63,7 @@ final readonly class NoContent implements RequestHandlerInterface
 
 $passes = (int) ($argv[1] ?? 1);
 
-$psr17 = new Psr17Factory();
+$factory = new HttpFactory();
 $limiter = new RateLimiter(
     name: 'api',
     algorithm: new SlidingWindow(),
@@ -75,14 +75,14 @@ $middleware = new RateLimitMiddleware(
     limiter: $limiter,
     keyOf: static fn(ServerRequestInterface $request): string => (string) ($request->getServerParams()['REMOTE_ADDR'] ?? ''),
     headers: new RateLimitHeaders(policy: 'api', windowSeconds: 60),
-    responses: $psr17,
-    streams: $psr17,
+    responses: $factory,
+    streams: $factory,
 );
-$handler = new NoContent($psr17->createResponse(204));
+$handler = new NoContent($factory->createResponse(204));
 $requests = [];
 for ($index = 0; $index < LANE_REQUESTS; ++$index) {
     $address = sprintf('10.0.%d.%d', intdiv($index, 250), $index % 250 + 1);
-    $requests[] = $psr17->createServerRequest('GET', 'https://api.example.com/orders', ['REMOTE_ADDR' => $address]);
+    $requests[] = $factory->createServerRequest('GET', 'https://api.example.com/orders', ['REMOTE_ADDR' => $address]);
 }
 
 $served = 0;

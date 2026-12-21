@@ -3,7 +3,7 @@
 ## Gates
 
 ```bash
-composer install     # from composer.lock: the runtime and nyholm/psr7
+composer install     # from composer.lock: the runtime and kariricode/http
 kcode init           # install the toolchain pinned in devkit.php into .kcode/
 export REDIS_HOST=127.0.0.1
 composer check       # cs-check, phpstan (max), psalm (1), complexity, the three suites, mutation

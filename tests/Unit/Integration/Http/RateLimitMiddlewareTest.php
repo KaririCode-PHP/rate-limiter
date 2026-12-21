@@ -6,6 +6,8 @@ namespace KaririCode\RateLimiter\Tests\Unit\Integration\Http;
 
 use KaririCode\Contract\Resilience\RateLimitDecision;
 use KaririCode\Contract\Resilience\RateLimiter as RateLimiterContract;
+use KaririCode\Http\Core\Factory\HttpFactory;
+use KaririCode\Http\Core\Message\ServerRequest;
 use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
 use KaririCode\RateLimiter\Core\Policy\FixedQuota;
 use KaririCode\RateLimiter\Core\RateLimiter;
@@ -19,8 +21,6 @@ use KaririCode\RateLimiter\Tests\Support\FrozenClock;
 use KaririCode\RateLimiter\ValueObject\KeySecret;
 use KaririCode\RateLimiter\ValueObject\Quota;
 use KaririCode\RateLimiter\ValueObject\RateLimitResult;
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -33,18 +33,18 @@ final class RateLimitMiddlewareTest extends TestCase
     // Two literals, so that the secret scan does not read the test key as a credential.
     private const string SECRET = 'test-' . 'secret-that-is-at-least-32-bytes!';
 
-    private Psr17Factory $factory;
+    private HttpFactory $factory;
 
     /** @var RequestHandlerInterface&object{calls: int} */
     private RequestHandlerInterface $handler;
 
     protected function setUp(): void
     {
-        $this->factory = new Psr17Factory();
+        $this->factory = new HttpFactory();
         $this->handler = new class ($this->factory) implements RequestHandlerInterface {
             public int $calls = 0;
 
-            public function __construct(private readonly Psr17Factory $factory) {}
+            public function __construct(private readonly HttpFactory $factory) {}
 
             public function handle(ServerRequestInterface $request): ResponseInterface
             {
