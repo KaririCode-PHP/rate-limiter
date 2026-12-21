@@ -30,9 +30,6 @@
         "psr/http-server-handler": "^1.0",
         "psr/http-server-middleware": "^1.0"
     },
-    "require-dev": {
-        "nyholm/psr7": "^1.8.2"
-    },
     "suggest": {
         "ext-redis": "RedisStore (phpredis >= 6.0, Redis >= 5.0)."
     },
@@ -102,5 +99,8 @@
         "optimize-autoloader": true
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "require-dev": {
+        "kariricode/http": "^6.1"
+    }
 }

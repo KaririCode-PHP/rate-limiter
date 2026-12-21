@@ -14,6 +14,7 @@ declare(strict_types=1);
  * expected one fails (ADR-010).
  */
 
+use KaririCode\Http\Core\Factory\HttpFactory;
 use KaririCode\RateLimiter\Core\Algorithm\SlidingWindow;
 use KaririCode\RateLimiter\Core\Policy\FixedQuota;
 use KaririCode\RateLimiter\Core\RateLimiter;
@@ -22,7 +23,6 @@ use KaririCode\RateLimiter\Integration\Http\RateLimitHeaders;
 use KaririCode\RateLimiter\Integration\Http\RateLimitMiddleware;
 use KaririCode\RateLimiter\ValueObject\KeySecret;
 use KaririCode\RateLimiter\ValueObject\Quota;
-use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -63,7 +63,7 @@ final readonly class NoContent implements RequestHandlerInterface
 
 $passes = (int) ($argv[1] ?? 1);
 
-$psr17 = new Psr17Factory();
+$psr17 = new HttpFactory();
 $limiter = new RateLimiter(
     name: 'api',
     algorithm: new SlidingWindow(),

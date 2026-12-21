@@ -22,7 +22,7 @@ Both reasons are gone:
 | Item | Before (ADR-006) | Now |
 |---|---|---|
 | Tools | `require-dev` | `devkit.php` pins PHPUnit 11.5.56, PHPStan 2.3.7 with tomasvotruba/cognitive-complexity 1.2.0, Psalm 6.19.1, PHP-CS-Fixer 3.95.27 and Infection 0.35.5 |
-| `require-dev` | the whole toolchain | `nyholm/psr7` ^1.8.2 only: the middleware tests need a PSR-7 and PSR-17 implementation, and it shares `psr/http-message` and `psr/http-factory` with the runtime, so it resolves in the same tree. 1.8.0 and 1.8.1 declare implicitly nullable parameters, which PHP 8.4 deprecates and the suite fails on |
+| `require-dev` | the whole toolchain | `kariricode/http` ^6.1 only: the middleware tests need a PSR-7 and PSR-17 implementation, and it shares `psr/http-message` and `psr/http-factory` with the runtime, so it resolves in the same tree |
 | `composer phpstan` | level max on `src` and `tests` | level max on `src` and `tests`; the cognitive rule runs in the same pass and now reaches the tests |
 | `composer psalm` | level 1 on `src` | unchanged; phpredis is read through reflection, because Psalm's stub names the second parameter of `eval()` and `evalSha()` `$keys` where phpredis 6 says `$args`, the name `RedisStore` passes |
 | `composer complexity` | local checker: cyclomatic, nesting, parameters with a baseline of five constructors, named arguments | the ecosystem checker: cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4. It exempts the constructor of a readonly class whose parameters are all promoted, so the baseline is empty |
@@ -30,7 +30,7 @@ Both reasons are gone:
 | Mutation testing | `composer infection`, every thread | `composer mutation`, one thread (below) |
 | `composer security` | validate, secret scan with its self-test, `composer audit --locked`, fail-closed group | the same, plus an audit of `.kcode/composer.lock` |
 | `composer check` | style, PHPStan, Psalm, complexity, tests, conformance, security | `cs-check`, `phpstan`, `psalm`, `complexity`, `test` (unit, integration, conformance), `mutation` |
-| `composer.lock` | waiting for the contract on Packagist | committed with the runtime and `nyholm/psr7`, resolved from Packagist with a clean Composer home; still `export-ignore` |
+| `composer.lock` | waiting for the contract on Packagist | committed with the runtime and `kariricode/http`, resolved from Packagist with a clean Composer home; still `export-ignore` |
 | Error-code range | `RL-8300–8399` | `RL 8300–8399`, as the other components write it |
 | Test suites | `Unit`, `Integration`, `Conformance` | `unit`, `integration`, `conformance`, run in random order |
 

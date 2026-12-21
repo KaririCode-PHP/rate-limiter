@@ -94,7 +94,7 @@ kariricode-rate-limiter/
 ## Running the gate
 
 ```bash
-composer install                       # runtime and nyholm/psr7, from composer.lock
+composer install                       # runtime and kariricode/http, from composer.lock
 kcode init                             # the toolchain pinned in devkit.php, into .kcode/
 REDIS_HOST=127.0.0.1 composer check    # style, PHPStan, Psalm, complexity, the three suites, mutation
 REDIS_HOST=127.0.0.1 composer security # validate, audit of both locks, secret scan, fail-closed group
