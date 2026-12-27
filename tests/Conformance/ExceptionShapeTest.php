@@ -182,15 +182,7 @@ final class ExceptionShapeTest extends TestCase
                     continue;
                 }
 
-                $returns = (string) $method->getReturnType();
-                $contradicts = match (true) {
-                    preg_match(self::QUESTION, $method->getName()) === 1 => !in_array($returns, ['bool', '?bool'], true),
-                    preg_match('/^(?:get|to|as)[A-Z]/', $method->getName()) === 1 => in_array($returns, ['', 'void', 'never'], true),
-                    preg_match('/^set[A-Z]/', $method->getName()) === 1 => !in_array($returns, ['void', 'self', 'static', $type->getName()], true),
-                    default => false,
-                };
-
-                if ($contradicts) {
+                if (self::methodNameContradictsDeclaration($method, $type->getName())) {
                     $found[] = $type->getName() . '::' . $method->getName();
                 }
             }
@@ -206,6 +198,19 @@ final class ExceptionShapeTest extends TestCase
 
         $known = [...array_keys(self::IMPOSED_NAMES), ...self::CONTRADICTING_NAMES];
         self::assertSame(self::sorted($known), self::sorted($found));
+    }
+
+    /** Whether a method name contradicts its declared return type (§18). */
+    private static function methodNameContradictsDeclaration(ReflectionMethod $method, string $declaring): bool
+    {
+        $returns = (string) $method->getReturnType();
+
+        return match (true) {
+            preg_match(self::QUESTION, $method->getName()) === 1 => !in_array($returns, ['bool', '?bool'], true),
+            preg_match('/^(?:get|to|as)[A-Z]/', $method->getName()) === 1 => in_array($returns, ['', 'void', 'never'], true),
+            preg_match('/^set[A-Z]/', $method->getName()) === 1 => !in_array($returns, ['void', 'self', 'static', $declaring], true),
+            default => false,
+        };
     }
 
     /**
