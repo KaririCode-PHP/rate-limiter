@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Adopt the admitted DevKit 1.14.0 and its first-party E-099 cognitive complexity rule; verify the signed release and artifact attestation in CI.
+
 - Tests build PSR-7 messages with `kariricode/http` instead of `nyholm/psr7`, so every
   development dependency is a KaririCode package.
 
