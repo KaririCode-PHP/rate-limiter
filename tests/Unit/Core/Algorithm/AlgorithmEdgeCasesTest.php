@@ -142,6 +142,16 @@ final class AlgorithmEdgeCasesTest extends TestCase
     }
 
     #[Test]
+    public function slidingWindowSendsACostThatNeverFitsToTheNextWindow(): void
+    {
+        // The limiter refuses such a cost first; a quota that shrank since then brings it here.
+        $evaluation = (new SlidingWindow())->evaluate(new AlgorithmState(), Quota::perMinute(5), 6, self::T0 + 15_000);
+
+        self::assertFalse($evaluation->allowed);
+        self::assertSame([5, 45_000, 0], [$evaluation->remaining, $evaluation->retryAfterMs, $evaluation->resetAfterMs]);
+    }
+
+    #[Test]
     public function slidingLogCountsExactlyOverTheTrailingPeriod(): void
     {
         $log = new SlidingWindowLog();
