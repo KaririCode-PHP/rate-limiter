@@ -16,7 +16,13 @@ namespace KaririCode\RateLimiter\ValueObject;
  *
  * Side effects: none.
  *
- * Example: `$evaluation->result(10)` turns it into the public RateLimitResult for a capacity of 10.
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\ValueObject\Evaluation;
+ *
+ * $evaluation = new Evaluation(allowed: true, remaining: 1, retryAfterMs: 0, resetAfterMs: 1000, state: [], ttlMs: 1000);
+ * assert($evaluation->result(2)->allowed && $evaluation->result(2)->remaining === 1);
+ * ```
  *
  * References: ADR-001; SPEC-001 §4.
  *

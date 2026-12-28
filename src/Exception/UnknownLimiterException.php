@@ -25,7 +25,19 @@ use KaririCode\Exception\NotFoundException;
  *
  * Side effects: none.
  *
- * Example: `$registry->get('admin')` without an `admin` limiter throws 8320.
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\RateLimiterRegistry;
+ * use KaririCode\RateLimiter\Exception\RlCode;
+ * use KaririCode\RateLimiter\Exception\UnknownLimiterException;
+ *
+ * try {
+ *     new RateLimiterRegistry()->get('missing');
+ *     assert(false);
+ * } catch (UnknownLimiterException $error) {
+ *     assert($error->errorCode === RlCode::UnknownLimiter && $error->name === 'missing');
+ * }
+ * ```
  *
  * References: kariricode/exception NotFoundException (the contract's NotFound
  * family); Spec V4.3.3 E-036 and E-047; ADR-009.

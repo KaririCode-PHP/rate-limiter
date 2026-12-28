@@ -17,7 +17,19 @@ namespace KaririCode\RateLimiter\Contract;
  *
  * Side effects: none expected.
  *
- * Example: `new AdaptiveQuota(base: $plans, signal: $cpuPressure, floor: 0.25)`
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Contract\LoadSignal;
+ * use KaririCode\RateLimiter\Core\Policy\AdaptiveQuota;
+ * use KaririCode\RateLimiter\Core\Policy\FixedQuota;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
+ *
+ * $signal = new class implements LoadSignal {
+ *     public function pressure(): float { return 1.0; }
+ * };
+ * $policy = new AdaptiveQuota(base: new FixedQuota(Quota::perMinute(100)), signal: $signal, floor: 0.25);
+ * assert($policy->quotaFor('account')->limit === 25);
+ * ```
  *
  * References: ARFA 1.3 P3; SPEC-001 §7.
  *

@@ -25,7 +25,15 @@ use KaririCode\Exception\RuntimeException;
  *
  * Side effects: none.
  *
- * Example: `$limiter->reset($key)` with Redis down throws 8310: "[RL_8310] Rate-limit store is unreachable."
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Exception\RlCode;
+ * use KaririCode\RateLimiter\Exception\StoreUnavailableException;
+ *
+ * $cause = new \RuntimeException('synthetic failure');
+ * $error = StoreUnavailableException::unreachable($cause);
+ * assert($error->errorCode === RlCode::StoreUnreachable && $error->getPrevious() === $cause);
+ * ```
  *
  * References: kariricode/exception RuntimeException (the contract's Runtime
  * family); kariricode/contract Resilience\RateLimiter::reset(); ADR-002;

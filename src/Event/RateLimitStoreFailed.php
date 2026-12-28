@@ -19,7 +19,15 @@ use KaririCode\RateLimiter\Enum\FailureMode;
  *
  * Side effects: none.
  *
- * Example: `fn(RateLimitStoreFailed $e) => $alerts->raise("rate limiter {$e->limiter} degraded", $e->code)`
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Enum\FailureMode;
+ * use KaririCode\RateLimiter\Event\RateLimitStoreFailed;
+ * use KaririCode\RateLimiter\Exception\RlCode;
+ *
+ * $event = new RateLimitStoreFailed(limiter: 'api', mode: FailureMode::FailClosed, failure: 'StoreUnavailableException', code: RlCode::StoreUnreachable->value);
+ * assert($event->mode === FailureMode::FailClosed && $event->code === 8310);
+ * ```
  *
  * References: ADR-003; SPEC-001 §10.
  *

@@ -4,6 +4,12 @@
 
 ### Changed
 
+- Replace shorthand API docblock examples with runnable examples and add
+  executable framework-independent quickstarts for quotas and PSR-15
+  middleware. Preserve the optional Redis/HTTP deployment boundaries.
+- Update security control references and record exact candidate evidence
+  without asserting admission; runtime behavior is unchanged.
+
 - Adopt the admitted DevKit 1.14.0 and its first-party E-099 cognitive complexity rule; verify the signed release and artifact attestation in CI.
 
 - Tests build PSR-7 messages with `kariricode/http` instead of `nyholm/psr7`, so every

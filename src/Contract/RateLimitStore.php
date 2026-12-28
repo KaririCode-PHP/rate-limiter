@@ -21,7 +21,19 @@ use KaririCode\RateLimiter\ValueObject\RateLimitResult;
  * Side effects: evaluate() writes the key's state when units are consumed;
  * clear() deletes it.
  *
- * Example: `$store->evaluate(key: $storageKey, algorithm: new Gcra(), quota: $quota, cost: 1)`
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\Algorithm\FixedWindow;
+ * use KaririCode\RateLimiter\Core\Store\InMemoryStore;
+ * use KaririCode\RateLimiter\Core\SystemClock;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
+ *
+ * $store = new InMemoryStore(new SystemClock());
+ * $result = $store->evaluate(key: 'synthetic-key', algorithm: new FixedWindow(), quota: Quota::perDay(2), cost: 1);
+ * assert($result->allowed && $result->remaining === 1);
+ * $store->clear('synthetic-key');
+ * assert($store->count() === 0);
+ * ```
  *
  * References: ADR-002; SPEC-001 §5.
  *

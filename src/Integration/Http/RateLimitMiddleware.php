@@ -30,8 +30,29 @@ use Psr\Http\Server\RequestHandlerInterface;
  * next handler only when admitted.
  *
  * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
+ * use KaririCode\RateLimiter\Core\Policy\FixedQuota;
+ * use KaririCode\RateLimiter\Core\RateLimiter;
+ * use KaririCode\RateLimiter\Core\Store\InMemoryStore;
+ * use KaririCode\RateLimiter\Core\SystemClock;
+ * use KaririCode\RateLimiter\ValueObject\KeySecret;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Http\Integration\CallableHandler;
+ * use KaririCode\RateLimiter\Integration\Http\RateLimitHeaders;
+ * use KaririCode\RateLimiter\Integration\Http\RateLimitMiddleware;
+ * use Psr\Http\Message\ServerRequestInterface;
  *
- *     $middleware = new RateLimitMiddleware(limiter: $limiter, keyOf: $clientAddress, headers: new RateLimitHeaders(policy: 'api', windowSeconds: 60), responses: $psr17, streams: $psr17);
+ * $limiter = new RateLimiter(name: 'api', algorithm: new TokenBucket(), quotas: new FixedQuota(Quota::perDay(1)), store: new InMemoryStore(new SystemClock()), secret: new KeySecret(random_bytes(32)));
+ * $factory = new HttpFactory();
+ * $handler = new CallableHandler(static fn(): string => 'ok');
+ * $middleware = new RateLimitMiddleware(limiter: $limiter, keyOf: static fn(ServerRequestInterface $request): string => 'synthetic-account', headers: new RateLimitHeaders(policy: 'api', windowSeconds: 86400), responses: $factory, streams: $factory);
+ * $request = new ServerRequest('GET', '/');
+ * assert($middleware->process($request, $handler)->getStatusCode() === 200);
+ * assert($middleware->process($request, $handler)->getStatusCode() === 429);
+ * ```
  *
  * References: PSR-15; RFC 6585 §4; RFC 9457; ARFA 1.3 P4; SPEC-001 §9.
  *

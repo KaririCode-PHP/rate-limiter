@@ -16,7 +16,13 @@ use Psr\Clock\ClockInterface;
  *
  * Side effects: reads the system clock.
  *
- * Example: `new InMemoryStore(new SystemClock())`
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\SystemClock;
+ *
+ * $clock = new SystemClock();
+ * assert($clock->now() instanceof \DateTimeImmutable);
+ * ```
  *
  * References: PSR-20; ADR-002.
  *

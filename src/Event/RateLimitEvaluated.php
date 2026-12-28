@@ -19,7 +19,16 @@ use KaririCode\RateLimiter\ValueObject\RateLimitResult;
  *
  * Side effects: none.
  *
- * Example: `$dispatcher->addListener(RateLimitEvaluated::class, fn(RateLimitEvaluated $e) => $metrics->increment('rate_limit.decisions'))`
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Event\RateLimitEvaluated;
+ * use KaririCode\RateLimiter\ValueObject\RateLimitResult;
+ * use KaririCode\RateLimiter\ValueObject\KeySecret;
+ *
+ * $digest = substr(new KeySecret(random_bytes(32))->digest('account'), 0, 16);
+ * $event = new RateLimitEvaluated(limiter: 'api', algorithm: 'token-bucket', keyDigest: $digest, cost: 1, result: RateLimitResult::allowed(limit: 2, remaining: 1, resetAfterMs: 1000), durationNs: 10);
+ * assert($event->result->allowed && $event->keyDigest === $digest);
+ * ```
  *
  * References: ADR-004; ADR-005; SPEC-001 §10.
  *

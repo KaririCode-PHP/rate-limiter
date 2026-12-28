@@ -17,7 +17,13 @@ use KaririCode\RateLimiter\Exception\ConfigurationException;
  *
  * Side effects: none.
  *
- * Example: `Quota::perMinute(600, burst: 60)` — 10 per second on average, at most 60 at once.
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\ValueObject\Quota;
+ *
+ * $quota = Quota::perMinute(600, burst: 60);
+ * assert($quota->limit === 600 && $quota->burst === 60 && $quota->periodSeconds() === 60);
+ * ```
  *
  * References: SPEC-001 §2 and §7.
  *

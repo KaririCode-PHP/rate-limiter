@@ -22,9 +22,12 @@ use KaririCode\RateLimiter\Exception\ValidationException;
  * Side effects: none.
  *
  * Example:
+ * ```php
+ * use KaririCode\RateLimiter\ValueObject\RateLimitResult;
  *
- *     $decision = RateLimitResult::denied(limit: 10, remaining: 0, retryAfterMs: 2_500, resetAfterMs: 9_000);
- *     $decision->retryAfter; // 3
+ * $decision = RateLimitResult::denied(limit: 10, remaining: 0, retryAfterMs: 2500, resetAfterMs: 9000);
+ * assert(!$decision->allowed && $decision->retryAfter === 3);
+ * ```
  *
  * References: kariricode/contract 2.11.0 (Resilience\RateLimitDecision); Spec V4.3.3 E-040; SPEC-001 §3.
  *

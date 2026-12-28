@@ -19,7 +19,14 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  * Side effects: none expected; a lookup such as the account's plan belongs
  * to the implementation.
  *
- * Example: `new FixedQuota(Quota::perMinute(600, burst: 60))`
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\Policy\FixedQuota;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
+ *
+ * $policy = new FixedQuota(Quota::perMinute(5));
+ * assert($policy->quotaFor('account')->limit === 5);
+ * ```
  *
  * References: SPEC-001 §7.
  *

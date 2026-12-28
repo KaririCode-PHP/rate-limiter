@@ -16,7 +16,13 @@ namespace KaririCode\RateLimiter\Enum;
  * Side effects: none here; RateLimiter dispatches RateLimitStoreFailed in
  * both modes.
  *
- * Example: `new RateLimiter(..., onStoreFailure: FailureMode::FailOpen)`
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Enum\FailureMode;
+ *
+ * $securityFailureMode = FailureMode::FailClosed;
+ * assert($securityFailureMode !== FailureMode::FailOpen);
+ * ```
  *
  * References: ADR-003; Spec V4.3.3 §8.3 (fail closed); OWASP Top 10:2025 A10.
  *

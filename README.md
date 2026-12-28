@@ -54,6 +54,39 @@ Every limiter needs a `KeySecret`: at least 32 bytes, the same in every process 
 
 ## Usage
 
+### Local quickstart (no Redis required)
+
+Save this example as `limiter.php` in the Composer project root and run
+`php -d zend.assertions=1 -d assert.exception=1 limiter.php`. It uses a
+single-process store and an ephemeral key secret. Distributed applications
+must use the shared Redis store with a deployment-managed secret.
+
+```php
+use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
+use KaririCode\RateLimiter\Core\Policy\FixedQuota;
+use KaririCode\RateLimiter\Core\RateLimiter;
+use KaririCode\RateLimiter\Core\Store\InMemoryStore;
+use KaririCode\RateLimiter\Core\SystemClock;
+use KaririCode\RateLimiter\ValueObject\KeySecret;
+use KaririCode\RateLimiter\ValueObject\Quota;
+
+$limiter = new RateLimiter(
+    name: 'api',
+    algorithm: new TokenBucket(),
+    quotas: new FixedQuota(Quota::perDay(1)),
+    store: new InMemoryStore(new SystemClock()),
+    secret: new KeySecret(random_bytes(32)),
+);
+assert($limiter->attempt('account-42')->allowed);
+assert(!$limiter->attempt('account-42')->allowed);
+assert(!$limiter->peek('account-42')->allowed);
+$limiter->reset('account-42');
+assert($limiter->attempt('account-42')->allowed);
+echo "Allowed, denied, reset, allowed\n";
+```
+
+### Distributed Redis
+
 ```php
 // illustrative — needs a Redis server and ext-redis
 use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
@@ -74,6 +107,7 @@ $limiter = new RateLimiter(
     secret: new KeySecret((string) getenv('RATE_LIMIT_SECRET')),
 );
 
+$accountId = 'account-42'; // use the authenticated identity in your application
 $decision = $limiter->attempt($accountId);
 
 if (!$decision->allowed) {
@@ -103,29 +137,57 @@ No throughput figures are published: none has been measured yet (SPEC-001 G-08).
 ## Quota policies
 
 ```php
-// illustrative — $accounts and $loadSignal are your application's
+use KaririCode\RateLimiter\Contract\LoadSignal;
 use KaririCode\RateLimiter\Core\Policy\AdaptiveQuota;
 use KaririCode\RateLimiter\Core\Policy\TieredQuota;
 use KaririCode\RateLimiter\ValueObject\Quota;
 
 $plans = new TieredQuota(
     tiers: ['free' => Quota::perHour(100), 'pro' => Quota::perHour(10_000)],
-    tierOf: fn(string $accountId): string => $accounts->planOf($accountId),
+    tierOf: static fn(string $accountId): string => $accountId === 'pro-account' ? 'pro' : 'unknown',
     fallback: 'free',
 );
 
+$loadSignal = new class implements LoadSignal {
+    public function pressure(): float { return 1.0; }
+};
 $adaptive = new AdaptiveQuota(base: $plans, signal: $loadSignal, floor: 0.25);
+assert($plans->quotaFor('unknown-account')->limit === 100);
+assert($adaptive->quotaFor('pro-account')->limit === 2500);
 ```
 
 Unknown tiers fall back to the most restrictive tier. `AdaptiveQuota` is stateless and reads a `LoadSignal` on every call — ARFA P3, meaningful on level-2 runtimes (Swoole, RoadRunner, FrankenPHP workers).
 
 ## HTTP integration
 
+This executable example uses `kariricode/http` for PSR-7/PSR-17. It is
+included in development installs; a framework-free consumer may add it
+explicitly via `composer require kariricode/http`, or supply another PSR
+implementation. The limiter itself remains independent of that implementation.
+
 ```php
-// illustrative — $limiter is the limiter of the first example
+use KaririCode\Http\Core\Factory\HttpFactory;
+use KaririCode\Http\Core\Message\ServerRequest;
+use KaririCode\Http\Integration\CallableHandler;
+use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
+use KaririCode\RateLimiter\Core\Policy\FixedQuota;
+use KaririCode\RateLimiter\Core\RateLimiter;
+use KaririCode\RateLimiter\Core\Store\InMemoryStore;
+use KaririCode\RateLimiter\Core\SystemClock;
 use KaririCode\RateLimiter\Integration\Http\RateLimitHeaders;
 use KaririCode\RateLimiter\Integration\Http\RateLimitMiddleware;
+use KaririCode\RateLimiter\ValueObject\KeySecret;
+use KaririCode\RateLimiter\ValueObject\Quota;
+use Psr\Http\Message\ServerRequestInterface;
 
+$limiter = new RateLimiter(
+    name: 'api',
+    algorithm: new TokenBucket(),
+    quotas: new FixedQuota(Quota::perMinute(1)),
+    store: new InMemoryStore(new SystemClock()),
+    secret: new KeySecret(random_bytes(32)),
+);
+$factory = new HttpFactory();
 $middleware = new RateLimitMiddleware(
     limiter: $limiter,
     keyOf: static function (ServerRequestInterface $request): string {
@@ -134,9 +196,13 @@ $middleware = new RateLimitMiddleware(
         return is_string($address) ? $address : 'unknown';
     },
     headers: new RateLimitHeaders(policy: 'api', windowSeconds: 60),
-    responses: $psr17Factory,
-    streams: $psr17Factory,
+    responses: $factory,
+    streams: $factory,
 );
+$handler = new CallableHandler(static fn(): string => 'ok');
+$request = new ServerRequest('GET', '/orders', [], null, '1.1', ['REMOTE_ADDR' => '203.0.113.7']);
+assert($middleware->process($request, $handler)->getStatusCode() === 200);
+assert($middleware->process($request, $handler)->getStatusCode() === 429);
 ```
 
 Responses carry `RateLimit-Policy` (`q` the limit, `w` the window) and `RateLimit` (`a` the available quota, `w` the effective window), from draft-ietf-httpapi-ratelimit-headers-12, not yet an RFC. Denials are `429` with `Retry-After` and an RFC 9457 problem body, and their effective window `w` ends with `Retry-After` (draft §5); `legacy: true` adds `X-RateLimit-Limit`/`X-RateLimit-Remaining`. Never key on raw `X-Forwarded-For`: clients forge it to get a fresh quota per request.
@@ -160,7 +226,14 @@ $dispatcher->addListener(RateLimitEvaluated::class, function (RateLimitEvaluated
 ## Configuration
 
 ```php
+// illustrative — requires a deployment-managed Redis connection and key secret.
 use KaririCode\RateLimiter\Core\Algorithm\SlidingWindowLog;
+use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
+use KaririCode\RateLimiter\Core\Policy\FixedQuota;
+use KaririCode\RateLimiter\Core\RateLimiter;
+use KaririCode\RateLimiter\Core\Store\RedisStore;
+use KaririCode\RateLimiter\ValueObject\KeySecret;
+use KaririCode\RateLimiter\ValueObject\Quota;
 use KaririCode\RateLimiter\Core\RateLimiterRegistry;
 use KaririCode\RateLimiter\Enum\FailureMode;
 use KaririCode\RateLimiter\Provider\RateLimiterServiceProvider;
@@ -178,7 +251,7 @@ $provider = new RateLimiterServiceProvider(static function (): RateLimiterRegist
             quotas: new FixedQuota(Quota::perMinute(600, burst: 60)),
             store: $store,
             secret: $secret,
-            onStoreFailure: FailureMode::FailOpen,
+            onStoreFailure: FailureMode::FailClosed,
         ),
         login: new RateLimiter(
             name: 'login',
@@ -191,7 +264,7 @@ $provider = new RateLimiterServiceProvider(static function (): RateLimiterRegist
 });
 ```
 
-The provider implements `KaririCode\Contract\DI\ServiceProvider`. `FailureMode::FailClosed` (default) denies while the store is down; choose `FailOpen` only for limiters that do not protect a security path.
+The provider implements `KaririCode\Contract\DI\ServiceProvider`. `FailureMode::FailClosed` (default) denies while the store is down and is required for security-sensitive limits (authentication, quota enforcement and abuse protection). The existing `FailOpen` option is solely for non-security traffic shaping; it makes no guarantee of a limit during an outage. Both modes report store failures.
 
 ## Limits
 
@@ -217,7 +290,7 @@ The provider implements `KaririCode\Contract\DI\ServiceProvider`. `FailureMode::
 | `tests` | 19 | Unit, Integration (Redis), Conformance |
 | `tools` | 4 | the ecosystem complexity checker and its baseline, secret scan, SBOM |
 
-Details: [docs/README.md](docs/README.md). Quality gates and measured results: [QD-V480](docs/quality/QD-V480-COMPLIANCE.md). Working on the package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy: [SECURITY.md](SECURITY.md).
+Details: [docs/README.md](docs/README.md). Quality gates and measured results: [current candidate record](docs/quality/QD-V4103-COMPLIANCE.md), with [historical QD-V480](docs/quality/QD-V480-COMPLIANCE.md). Working on the package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy: [SECURITY.md](SECURITY.md).
 
 ## Ecosystem
 
@@ -256,7 +329,12 @@ Codes come from block 8300–8399, which CODE-BLOCKS.md of `kariricode/exception
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+The package retains its historical KaririCode Specification 4.8.1, ARFA 1.3
+level 1 and ASVS 5.0 level 2 declarations (`composer.json`, `extra.kariricode`).
+The [current candidate record](docs/quality/QD-V4103-COMPLIANCE.md) distinguishes
+measured predecessor checks from the outstanding independent admission.
+The [historical QD-V480](docs/quality/QD-V480-COMPLIANCE.md) documents 4.2.0;
+its measurements do not certify this candidate or an application deployment.
 
 | Standard | Declared in `composer.json` |
 |---|---|
@@ -272,8 +350,9 @@ The 33 public types tagged `@api` are covered: within 4.x, a release does not re
 ## Development
 
 The tools come from
-[KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`); nothing
-is in `require-dev`.
+[KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`); install the CI-pinned signed, attested DevKit. `kariricode/http`
+is a development-only dependency for PSR-7/PSR-17 middleware tests and
+examples, not a required runtime HTTP implementation.
 
 ```bash
 composer install   # the runtime dependencies
@@ -292,7 +371,7 @@ middleware: it counts the instructions of the lanes in
 [tools/quality](tools/quality), with OPcache and with the JIT, and fails when
 one grows more than 1% over the baseline committed in
 `tools/quality/devkit-instructions.json` (KaririCode Specification 4.8.1
-§13.4). With Devkit 1.9.0, run it with `opcache.file_update_protection=0` in
+§13.4). The historical lane requires the recorded PHP version; run it with `opcache.file_update_protection=0` in
 a file of `PHP_INI_SCAN_DIR`, or the first lane can count about 240,000
 instructions more ([ADR-010](docs/adr/ADR-010-specification-4-8-1.md)).
 
@@ -300,6 +379,7 @@ instructions more ([ADR-010](docs/adr/ADR-010-specification-4-8-1.md)).
 
 - [SPEC-001: kariricode/rate-limiter 4.0.0](docs/spec/SPEC-001-rate-limiter.md)
 - [Architecture decision records](docs/adr) (10)
+- [QD-V4103-COMPLIANCE: current candidate](docs/quality/QD-V4103-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/rate-limiter](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/rate-limiter](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/rate-limiter 4.0.0](docs/quality/QD-V433-COMPLIANCE.md)

@@ -29,7 +29,25 @@ use KaririCode\RateLimiter\ValueObject\RateLimitResult;
  * units are consumed (and the sliding log prunes on every call); clear()
  * deletes the key.
  *
- * Example: `new RedisStore($redis)` after `$redis->connect('127.0.0.1', 6379)`.
+ * Example:
+ * ```php
+ * // illustrative — requires ext-redis and a disposable local Redis server.
+ * use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
+ * use KaririCode\RateLimiter\Core\Store\RedisStore;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
+ *
+ * $redis = new \Redis();
+ * $redis->connect('127.0.0.1', 6379);
+ * $store = new RedisStore($redis);
+ * $key = 'example:' . bin2hex(random_bytes(16));
+ * try {
+ *     $result = $store->evaluate(key: $key, algorithm: new TokenBucket(), quota: Quota::perMinute(2), cost: 1);
+ *     assert($result->allowed && $result->remaining === 1);
+ * } finally {
+ *     $store->clear($key);
+ *     $redis->close();
+ * }
+ * ```
  *
  * References: Redis documentation (Scripting with Lua, EVAL); ADR-002; SPEC-001 §5.2.
  *

@@ -19,7 +19,22 @@ use KaririCode\RateLimiter\Exception\UnknownLimiterException;
  *
  * Side effects: none.
  *
- * Example: `(new RateLimiterRegistry(api: $api, login: $login))->get('login')->peek($username)`
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
+ * use KaririCode\RateLimiter\Core\Policy\FixedQuota;
+ * use KaririCode\RateLimiter\Core\RateLimiter;
+ * use KaririCode\RateLimiter\Core\Store\InMemoryStore;
+ * use KaririCode\RateLimiter\Core\SystemClock;
+ * use KaririCode\RateLimiter\ValueObject\KeySecret;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
+ * use KaririCode\RateLimiter\Core\RateLimiterRegistry;
+ *
+ * $limiter = new RateLimiter(name: 'api', algorithm: new TokenBucket(), quotas: new FixedQuota(Quota::perDay(1)), store: new InMemoryStore(new SystemClock()), secret: new KeySecret(random_bytes(32)));
+ * $registry = new RateLimiterRegistry(api: $limiter);
+ * assert($registry->has('api') && !$registry->has('missing'));
+ * assert($registry->get('api')->attempt('account')->allowed);
+ * ```
  *
  * References: Spec V4.3.3 E-036 (get() throws NotFound, has() avoids it); SPEC-001 §3.
  *

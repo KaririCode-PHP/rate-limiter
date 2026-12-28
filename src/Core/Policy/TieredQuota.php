@@ -20,7 +20,14 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  *
  * Side effects: whatever $tierOf does (a cache or database read).
  *
- * Example: `new TieredQuota(tiers: ['free' => Quota::perHour(100), 'pro' => Quota::perHour(10_000)], tierOf: $plans->tierOf(...), fallback: 'free')`
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\Policy\TieredQuota;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
+ *
+ * $policy = new TieredQuota(tiers: ['free' => Quota::perMinute(5), 'pro' => Quota::perMinute(50)], tierOf: static fn(string $key): string => 'unknown', fallback: 'free');
+ * assert($policy->quotaFor('account')->limit === 5);
+ * ```
  *
  * References: SPEC-001 §7.
  *

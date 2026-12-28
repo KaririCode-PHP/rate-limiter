@@ -37,9 +37,21 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  * FailureMode decides; reset() deletes the key's state.
  *
  * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
+ * use KaririCode\RateLimiter\Core\Policy\FixedQuota;
+ * use KaririCode\RateLimiter\Core\RateLimiter;
+ * use KaririCode\RateLimiter\Core\Store\InMemoryStore;
+ * use KaririCode\RateLimiter\Core\SystemClock;
+ * use KaririCode\RateLimiter\ValueObject\KeySecret;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
  *
- *     $limiter = new RateLimiter(name: 'api', algorithm: new TokenBucket(), quotas: new FixedQuota(Quota::perMinute(600, burst: 60)), store: new RedisStore($redis), secret: $secret);
- *     $limiter->attempt($accountId)->allowed;
+ * $limiter = new RateLimiter(name: 'api', algorithm: new TokenBucket(), quotas: new FixedQuota(Quota::perDay(1)), store: new InMemoryStore(new SystemClock()), secret: new KeySecret(random_bytes(32)));
+ * assert($limiter->attempt('account')->allowed);
+ * assert(!$limiter->attempt('account')->allowed);
+ * $limiter->reset('account');
+ * assert($limiter->attempt('account')->allowed);
+ * ```
  *
  * References: kariricode/contract 2.11.0 (Resilience\RateLimiter); ADR-002; ADR-003; ADR-005; SPEC-001 §3.
  *

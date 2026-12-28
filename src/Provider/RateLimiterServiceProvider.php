@@ -21,7 +21,16 @@ use KaririCode\RateLimiter\Core\RateLimiterRegistry;
  *
  * Side effects: register() adds one binding; boot() does nothing.
  *
- * Example: `new RateLimiterServiceProvider(static fn(): RateLimiterRegistry => new RateLimiterRegistry(api: $api))`
+ * Example:
+ * ```php
+ * use KaririCode\Contract\DI\ServiceProvider;
+ * use KaririCode\RateLimiter\Core\RateLimiterRegistry;
+ * use KaririCode\RateLimiter\Provider\RateLimiterServiceProvider;
+ *
+ * $provider = new RateLimiterServiceProvider(static fn(): RateLimiterRegistry => new RateLimiterRegistry());
+ * assert($provider instanceof ServiceProvider);
+ * $provider->boot();
+ * ```
  *
  * References: kariricode/contract 2.11.0 (DI\ServiceProvider, DI\BindableContainer); SPEC-001 §3.
  *

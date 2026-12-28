@@ -31,7 +31,17 @@ use Psr\Http\Message\ResponseInterface;
  *
  * Side effects: none; returns new response instances (PSR-7).
  *
- * Example: `(new RateLimitHeaders(policy: 'api', windowSeconds: 60))->apply($response, $decision)`
+ * Example:
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\RateLimiter\Integration\Http\RateLimitHeaders;
+ * use KaririCode\RateLimiter\ValueObject\RateLimitResult;
+ *
+ * $response = new HttpFactory()->createResponse(429);
+ * $decision = RateLimitResult::denied(limit: 1, remaining: 0, retryAfterMs: 1000, resetAfterMs: 1000);
+ * $withFields = new RateLimitHeaders(policy: 'api', windowSeconds: 60)->apply($response, $decision);
+ * assert($withFields->getHeaderLine('Retry-After') === '1');
+ * ```
  *
  * References: draft-ietf-httpapi-ratelimit-headers-12 §2, §3, §5; RFC 9110
  * §10.2.3; SPEC-001 §9.
