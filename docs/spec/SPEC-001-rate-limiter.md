@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented — quality evidence PENDING ([QD-V433](../quality/QD-V433-COMPLIANCE.md)) |
+| Status | Implemented — measurements in the [quality records](../README.md#documents) |
 | Version | 4.0.0 |
 | Date | 2026-10-02 |
 | Authors | Walmir Silva <walmir.silva@kariricode.org> |

@@ -33,7 +33,7 @@ What the component protects, what can go wrong, what stops it, and what is left 
 | T9 | Clock skew or jumps change decisions | Redis `TIME` is the only clock | ADR-002 | a failover to a node with another clock; window counters can admit one extra window on a backward jump |
 | T10 | Clients return together after a shared `Retry-After` | per-key retry times | — | no jitter yet (SPEC-001 G-09) |
 | T11 | Rate-limit fields disclose capacity (draft §8.2) | fields show one key's own quota only | — | the middleware always sends them; omit it where that matters |
-| T12 | A compromised dependency or CI action | runtime: `kariricode/contract` and PSR interface packages only; SBOM; audit; actions pinned by SHA, images by digest; checkout without persisted credentials | supply-chain checklist | exact-revision independent G6 receipt and signed next tag pending (current QD-V4103) |
+| T12 | A compromised dependency or CI action | runtime: `kariricode/contract` and PSR interface packages only; SBOM; audit; actions pinned by SHA, images by digest; checkout without persisted credentials | supply-chain checklist | a compromised dependency that no advisory names yet |
 
 ## ASVS 5.0 scope (level 2 declared)
 

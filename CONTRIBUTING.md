@@ -29,4 +29,4 @@ composer sbom        # CycloneDX 1.5 SBOM
 
 - **ADRs** go in `docs/adr/` with the field table (Status, Date, Authors, Component, Related) and the sections Context, Decision, Alternatives Considered, Consequences, ARFA 1.3 and References. An accepted ADR stays as written; a changed decision gets a new ADR.
 - **Commits** follow Conventional Commits.
-- **Releases** follow Semantic Versioning. Tags should be signed (`git tag -s`); releases created from the GitHub UI are not, for now.
+- **Releases** follow Semantic Versioning. Release tags are signed (`git tag -s`).

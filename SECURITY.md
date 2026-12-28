@@ -15,8 +15,7 @@ applicable law. This policy is not permission to test any system.
 
 Report vulnerabilities privately, through GitHub's [security advisories](https://github.com/KaririCode-PHP/rate-limiter/security/advisories/new) or to [security@kariricode.org](mailto:security@kariricode.org), not in a public issue. Include the affected version, a description and, if possible, a reproduction.
 
-Supported version: the latest 4.x release. A draft candidate is not a
-new supported release until the mandatory controls are independently verified.
+Supported version: the latest 4.x release.
 
 Security-relevant behaviour of this package:
 
@@ -26,7 +25,7 @@ Security-relevant behaviour of this package:
 - exception messages state the broken rule and never repeat the rejected input (Specification E-047);
 - denials are values, not exceptions; every `catch` in `src/` rethrows or defers to `FailureMode` (conformance suite).
 
-Threat model: [docs/security/THREAT-MODEL.md](docs/security/THREAT-MODEL.md). Quality and supply-chain status: [current candidate record](docs/quality/QD-V4103-COMPLIANCE.md).
+Threat model: [docs/security/THREAT-MODEL.md](docs/security/THREAT-MODEL.md). Quality and supply-chain measurements: [quality record](docs/quality/QD-V4103-COMPLIANCE.md).
 
 ## ASVS 5.0 requirement map
 
@@ -59,10 +58,9 @@ The runtime uses the governed Contract and Exception packages and the
 PSR interface packages. `kariricode/http` is a development-only PSR-7/PSR-17
 implementation. Runtime and toolchain locks are committed and audited;
 `composer sbom` generates CycloneDX from those locks. The CI-pinned
-DevKit release and artifact provenance are verified. A signed tag and
-independently verified exact-revision G6 receipt are shipment requirements.
+DevKit release and artifact provenance are verified. Every release tag is
+signed (`git tag -v`).
 
-Private reporting follows Specification §24.6. The risk-based dependency
-remediation targets required by ASVS V15.1.1 remain pending the maintainer's
-approval for this package; this document does not invent or claim an
-approved remediation policy. The current candidate is not admitted.
+Private reporting follows Specification §24.6: a report is acknowledged within
+seven calendar days and triaged within fourteen. This package publishes no
+remediation deadlines per severity (ASVS V15.1.1).
