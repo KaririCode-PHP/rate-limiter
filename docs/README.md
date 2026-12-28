@@ -42,7 +42,7 @@ Where each decision about `kariricode/rate-limiter` 4.x is written down, and how
 | [ADR-010](adr/ADR-010-specification-4-8-1.md) | What Specification 4.8.1 changed: typed failure data, the family of RL-8320, the instruction lanes |
 | [SPEC-001](spec/SPEC-001-rate-limiter.md) | Normative behaviour: formulas, keys, errors, HTTP fields, gaps |
 | [THREAT-MODEL](security/THREAT-MODEL.md) | Threats, ASVS scope, fail-closed suite, supply-chain checklist |
-| [QD-V4110-COMPLIANCE](quality/QD-V4110-COMPLIANCE.md) | Gate results of 4.2.2 against Specification 4.11.0 |
+| [QD-V4110-COMPLIANCE](quality/QD-V4110-COMPLIANCE.md) | Gate results of 4.3.0 against Specification 4.11.0 |
 | [QD-V4103-COMPLIANCE](quality/QD-V4103-COMPLIANCE.md) | What was measured against Specification 4.10.3 after 4.2.1 |
 | [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md) | How 4.1.0 measures against the gates of Specification 4.8.1, in CI |
 | [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md) | How 4.0.1 measured against the gates of Specification 4.6.0 |
