@@ -4,19 +4,18 @@
 
 ### Changed
 
-- Replace shorthand API docblock examples with runnable examples and add
-  executable framework-independent quickstarts for quotas and PSR-15
-  middleware. Preserve the optional Redis/HTTP deployment boundaries.
-- Correct the security control references, the supported version and the
-  supply-chain section of `SECURITY.md`, and the layout in `docs/README.md`.
-
-- Adopt the admitted DevKit 1.14.0 and its first-party E-099 cognitive complexity rule; verify the signed release and artifact attestation in CI.
-
-- Tests build PSR-7 messages with `kariricode/http` instead of `nyholm/psr7`, so every
-  development dependency is a KaririCode package.
+- No runtime change: `src/` differs from 4.2.1 only in docblocks, so there is
+  nothing to do when you upgrade.
+- Development only: CI runs KaririCode Devkit 1.14.0, and the tests build PSR-7
+  messages with `kariricode/http` instead of `nyholm/psr7`.
 
 ### Documentation
 
+- The docblock examples and the README quickstarts, for quotas and for the
+  PSR-15 middleware, are complete programs. Only the `RedisStore` examples need
+  a Redis server.
+- Correct the security control references, the supported version and the
+  supply-chain section of `SECURITY.md`, and the layout in `docs/README.md`.
 - The README opens with what the library is for, its use cases and its feature
   families (Specification 4.11.0 §17.2, E-101).
 
