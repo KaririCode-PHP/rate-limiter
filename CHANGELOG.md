@@ -15,6 +15,13 @@
 - Tests build PSR-7 messages with `kariricode/http` instead of `nyholm/psr7`, so every
   development dependency is a KaririCode package.
 
+## [4.2.1] — 2026-12-20
+
+### Documentation
+
+- Route private vulnerability reports to security@kariricode.org and clarify the
+  support boundaries in `SECURITY.md`. No runtime changes.
+
 ## [4.2.0] — 2026-12-18
 
 ### Changed
