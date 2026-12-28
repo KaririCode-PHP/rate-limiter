@@ -276,9 +276,9 @@ This component declares no hooks (SourceConformanceTest). `RateLimitResult` sati
 | Area | Files |
 |---|---|
 | `src/` | 33: Contract 4, ValueObject 5, Core 3, Core/Algorithm 5, Core/Store 2, Core/Policy 3, Enum 1, Event 2, Exception 5 (`RlCode` and four exceptions), Integration/Http 2, Provider 1 |
-| `tests/` | 19: Support 4, Unit 11, Integration 1, Conformance 3 |
-| `tools/` | 4: the ecosystem complexity checker and its baseline, secret scan, SBOM |
-| `docs/` | 13: the documentation map, nine ADRs, this SPEC, QD-V433, the threat model |
+| `tests/` | 23: Support 4, Unit 11, Integration 1, Conformance 7 |
+| `tools/` | 6: the complexity baseline, two instruction lanes and their baseline, the DevKit installer for CI and its test |
+| `docs/` | 18: the documentation map, ten ADRs, this SPEC, five quality records, the threat model |
 | `.github/workflows/` | 1: CI, the gates against Redis 7.4, the suites against Redis 5.0 and on PHP 8.5 with the lowest dependencies |
 | root | README, CHANGELOG, CONTRIBUTING, LICENSE, SECURITY, composer.json, composer.lock, devkit.php and the tool configurations |
 

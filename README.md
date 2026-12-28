@@ -458,7 +458,7 @@ lane can count about 240,000 instructions more
 
 ## Documentation
 
-- [SPEC-001: kariricode/rate-limiter 4.0.0](docs/spec/SPEC-001-rate-limiter.md)
+- [SPEC-001: kariricode/rate-limiter 4.2.2](docs/spec/SPEC-001-rate-limiter.md)
 - [Architecture decision records](docs/adr) (10)
 - [QD-V4103-COMPLIANCE: kariricode/rate-limiter](docs/quality/QD-V4103-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/rate-limiter](docs/quality/QD-V480-COMPLIANCE.md)

@@ -25,7 +25,7 @@ Security-relevant behaviour of this package:
 - exception messages state the broken rule and never repeat the rejected input (Specification E-047);
 - denials are values, not exceptions; every `catch` in `src/` rethrows or defers to `FailureMode` (conformance suite).
 
-Threat model: [docs/security/THREAT-MODEL.md](docs/security/THREAT-MODEL.md). Quality and supply-chain measurements: [quality record](docs/quality/QD-V4103-COMPLIANCE.md).
+Threat model: [docs/security/THREAT-MODEL.md](docs/security/THREAT-MODEL.md). Quality and supply-chain measurements: [quality record](docs/quality/QD-V4110-COMPLIANCE.md).
 
 ## Risk-based remediation targets
 
