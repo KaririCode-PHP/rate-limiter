@@ -1,6 +1,7 @@
 # KaririCode Rate Limiter
 
 [![CI](https://github.com/KaririCode-PHP/rate-limiter/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/rate-limiter/actions/workflows/ci.yml)
+[![Packagist](https://img.shields.io/packagist/v/kariricode/rate-limiter)](https://packagist.org/packages/kariricode/rate-limiter)
 [![PHP](https://img.shields.io/badge/PHP-%5E8.4-777BB4)](composer.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
@@ -75,15 +76,15 @@ to run a repeated request once, use
 ## Features
 
 - **Five algorithms.** Token bucket and GCRA allow a burst and then a steady
-  rate; fixed window is the cheapest and may let twice the limit through at a
+  rate; fixed window keeps one counter and may let twice the limit through at a
   window boundary; sliding window removes that jump with an estimate; the sliding
   log is exact and uses memory in proportion to the limit.
   [Algorithms](#algorithms)
 - **Four operations.** Consume (`attempt()`, with a cost per call), look without
   consuming (`peek()`), restore the quota (`reset()`) and read the largest cost a
   key can ask for (`capacityFor()`). [Usage](#usage)
-- **Two stores, the same rules.** Redis, through ext-redis, is shared, timed by
-  the Redis clock and usable with Redis Cluster. Memory belongs to one process.
+- **Two stores, the same rules.** Redis, through ext-redis, is shared and timed
+  by the Redis clock. Memory belongs to one process.
   [Stores](#stores)
 - **Quotas.** Per second, minute, hour, day or any period, with an optional
   burst. The same quota for all keys, one per plan, or one that shrinks with a
@@ -94,7 +95,7 @@ to run a repeated request once, use
   `X-RateLimit-*` fields are optional. [HTTP integration](#http-integration)
 - **Store failures.** Deny (the default) or allow while Redis is down, chosen for
   each limiter. [Configuration](#configuration)
-- **Private keys.** Account numbers and addresses reach Redis and the events only
+- **Caller keys stay private.** Account numbers and addresses reach Redis and the events only
   as digests keyed with your secret.
   [ADR-005](docs/adr/ADR-005-keyed-key-digests.md)
 - **Events.** One PSR-14 event for each `attempt()` and one for each store
@@ -131,6 +132,12 @@ single-process store and an ephemeral key secret. Distributed applications
 must use the shared Redis store with a deployment-managed secret.
 
 ```php
+<?php
+
+declare(strict_types=1);
+
+require 'vendor/autoload.php';
+
 use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
 use KaririCode\RateLimiter\Core\Policy\FixedQuota;
 use KaririCode\RateLimiter\Core\RateLimiter;
@@ -202,7 +209,7 @@ No throughput figures are published: none has been measured yet (SPEC-001 G-08).
 
 ## Stores
 
-- `RedisStore(\Redis)` — atomic across processes and servers; EVALSHA with EVAL fallback; Redis Cluster safe (one key per script). Use a connection without `OPT_SERIALIZER`, and one connection per coroutine on persistent runtimes.
+- `RedisStore(\Redis)` — atomic across processes and servers; EVALSHA with EVAL fallback; one key per script, as Redis Cluster asks, but the store takes a `\Redis` connection, not `\RedisCluster`. Use a connection without `OPT_SERIALIZER`, and one connection per coroutine on persistent runtimes.
 - `InMemoryStore(ClockInterface)` — exact PHP reference for tests, CLI and single-process workers. Not shared: under PHP-FPM every request would start with a full quota. Expired keys are evicted as the map grows, so memory stays within about twice the keys written during one TTL.
 
 ## Quota policies
@@ -227,7 +234,7 @@ assert($plans->quotaFor('unknown-account')->limit === 100);
 assert($adaptive->quotaFor('pro-account')->limit === 2500);
 ```
 
-Unknown tiers fall back to the most restrictive tier. `AdaptiveQuota` is stateless and reads a `LoadSignal` on every call — ARFA P3, meaningful on level-2 runtimes (Swoole, RoadRunner, FrankenPHP workers).
+Unknown tiers fall back to the tier you name in `fallback`: name the most restrictive one. `AdaptiveQuota` is stateless and reads a `LoadSignal` on every call — ARFA P3, meaningful on level-2 runtimes (Swoole, RoadRunner, FrankenPHP workers).
 
 ## HTTP integration
 
@@ -341,6 +348,8 @@ The provider implements `KaririCode\Contract\DI\ServiceProvider`. `FailureMode::
 
 - Fail-closed by default: while the store is down, limiters answer 429 for everyone, with `Retry-After: 1` ([ADR-003](docs/adr/ADR-003-fail-closed-by-default.md)).
 - The Redis connection must not use `OPT_SERIALIZER`: arguments are sent raw ([ADR-002](docs/adr/ADR-002-redis-clock-single-key-noscript.md)).
+- One `attempt()` covers one key: a limit per address and another per account are two calls, not one atomic step ([SPEC-001](docs/spec/SPEC-001-rate-limiter.md) G-07).
+- `RedisStore` takes a `\Redis` connection; `\RedisCluster` is not accepted. A key that Redis evicts or loses starts again from a full quota ([ADR-002](docs/adr/ADR-002-redis-clock-single-key-noscript.md)).
 - `InMemoryStore` is exact but per process: it is for tests, CLI tools and single-process workers, not for several workers ([ADR-001](docs/adr/ADR-001-one-rule-two-executors.md)).
 
 ## Architecture

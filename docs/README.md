@@ -1,6 +1,6 @@
 # KaririCode\RateLimiter — Documentation
 
-Where each decision about `kariricode/rate-limiter` 4.0.0 is written down, and how to verify it. The package follows KaririCode Spec V4.3.3 and ARFA 1.3 level 1, and implements `KaririCode\Contract\Resilience\RateLimiter` from `kariricode/contract` ^2.11.
+Where each decision about `kariricode/rate-limiter` 4.x is written down, and how to verify it. The package follows KaririCode Specification 4.8.1 and ARFA 1.3 level 1, and implements `KaririCode\Contract\Resilience\RateLimiter` from `kariricode/contract` ^2.11.
 
 ## Architecture
 
