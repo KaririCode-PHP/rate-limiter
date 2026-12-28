@@ -112,7 +112,7 @@ limiter without depending on it. [Ecosystem](#ecosystem)
 
 ## Requirements
 
-PHP ^8.4, `kariricode/contract` ^2.11 (the `Resilience` ports, the exception families and the DI interfaces) and `kariricode/exception` ^2.0.2 (the family bases and the code table). `RedisStore` needs ext-redis ≥ 6.0 and Redis ≥ 5.0 (scripts read `TIME`, which needs effects replication; CI runs the Redis suite on 5.0.14 and 7.4).
+PHP ^8.4, `kariricode/contract` ^2.11 (the `Resilience` ports, the exception families and the DI interfaces) and `kariricode/exception` ^3.0 (the family bases and the code table). `RedisStore` needs ext-redis ≥ 6.0 and Redis ≥ 5.0 (scripts read `TIME`, which needs effects replication; CI runs the Redis suite on 5.0.14 and 7.4).
 
 ## Installation
 
@@ -458,7 +458,7 @@ lane can count about 240,000 instructions more
 
 ## Documentation
 
-- [SPEC-001: kariricode/rate-limiter 4.2.2](docs/spec/SPEC-001-rate-limiter.md)
+- [SPEC-001: kariricode/rate-limiter 4.3.0](docs/spec/SPEC-001-rate-limiter.md)
 - [Architecture decision records](docs/adr) (10)
 - [QD-V4103-COMPLIANCE: kariricode/rate-limiter](docs/quality/QD-V4103-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/rate-limiter](docs/quality/QD-V480-COMPLIANCE.md)
