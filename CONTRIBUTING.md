@@ -13,7 +13,7 @@ composer sbom        # CycloneDX 1.5 SBOM
 
 [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`) installs the tools and runs this repository's configs (ADR-008). Install once the release that `.github/workflows/ci.yml` pins by version and SHA-256. Mutation testing needs PCOV or Xdebug and runs one thread, because the Redis suite flushes database 15 of `REDIS_HOST`. Without `REDIS_HOST` the Redis tests are skipped locally; CI fails on a skipped test.
 
-## Code rules (KaririCode Spec V4.3.3)
+## Code rules (KaririCode Spec V4.11.0)
 
 - **Files.** `declare(strict_types=1)`, one type per file, PSR-4, PER Coding Style.
 - **Type docblocks.** A summary sentence, then preconditions, thread-safety, side effects, an example and references (§17); the conformance suite checks the markers.

@@ -27,6 +27,24 @@ Security-relevant behaviour of this package:
 
 Threat model: [docs/security/THREAT-MODEL.md](docs/security/THREAT-MODEL.md). Quality and supply-chain measurements: [quality record](docs/quality/QD-V4103-COMPLIANCE.md).
 
+## Risk-based remediation targets
+
+For supported releases, a confirmed vulnerability in this package, in a runtime
+dependency or in the tools that build a release is corrected within these
+calendar days, counted from the day its severity is confirmed (ASVS 5.0 V15.1.1):
+
+| Priority | Remediation target |
+|---|---|
+| Critical or actively exploited | Immediate triage; within 7 days |
+| High | Within 30 days |
+| Medium | Within 90 days |
+| Low | Within 180 days |
+
+They are targets, not guarantees. Specification §24.6 applies as well: a report is
+acknowledged within 7 days and triaged within 14, in private, and disclosure is
+coordinated. A stricter deadline of another policy comes first. An exception
+records its reason, the mitigation, an owner and an expiry date.
+
 ## ASVS 5.0 requirement map
 
 The target is level 2. ASVS verifies applications, so each row names what
@@ -62,5 +80,5 @@ DevKit release and artifact provenance are verified. Every release tag is
 signed (`git tag -v`).
 
 Private reporting follows Specification §24.6: a report is acknowledged within
-seven calendar days and triaged within fourteen. This package publishes no
-remediation deadlines per severity (ASVS V15.1.1).
+seven calendar days and triaged within fourteen. The deadlines per severity
+are the [remediation targets](#risk-based-remediation-targets).

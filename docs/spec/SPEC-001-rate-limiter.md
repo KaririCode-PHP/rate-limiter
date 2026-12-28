@@ -1,12 +1,12 @@
-# SPEC-001: kariricode/rate-limiter 4.0.0
+# SPEC-001: kariricode/rate-limiter 4.2.2
 
 | Field | Value |
 |---|---|
 | Status | Implemented — measurements in the [quality records](../README.md#documents) |
-| Version | 4.0.0 |
+| Version | 4.2.2 |
 | Date | 2026-10-02 |
 | Authors | Walmir Silva <walmir.silva@kariricode.org> |
-| Governing documents | KaririCode Spec V4.3.3 · ARFA 1.3 (level 1) · OWASP ASVS 5.0 (level 2) · kariricode/contract ^2.11 |
+| Governing documents | KaririCode Specification 4.11.0 · ARFA 1.3 (level 1) · OWASP ASVS 5.0 (level 2) · kariricode/contract ^2.11 |
 | Decisions | ADR-001 · ADR-002 · ADR-003 · ADR-004 · ADR-005 · ADR-006 · ADR-007 |
 
 ## 1. Scope
