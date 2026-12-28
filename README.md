@@ -9,11 +9,21 @@
 
 Atomic, distributed rate limiting: token bucket, GCRA, fixed and sliding windows and a sliding log, run in Redis.
 
-Each decision is one Redis script over one key, timed by the Redis clock; the same rules run in PHP for tests and single-process workers. Implements the ecosystem port `KaririCode\Contract\Resilience\RateLimiter`.
+A counter kept in one PHP worker cannot stop a client that reaches ten of them,
+and two requests that read and write a shared counter at the same moment can both
+pass the limit. This library makes each decision in one atomic Redis script, so
+a limit holds across workers and servers. Use it to give an API a quota per
+account, slow down password guessing on a login form, sell plans with different
+quotas, or pace the calls you make to somebody else's API.
+
+It works in any PHP 8.4 project, without a framework. A shared limit needs Redis;
+tests, command-line tools and single-process workers run the same rules in
+memory, with no service.
 
 ## Contents
 
 - [Overview](#overview)
+- [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Usage](#usage)
@@ -38,7 +48,66 @@ Each decision is one Redis script over one key, timed by the Redis clock; the sa
 
 ## Overview
 
-Version 3.1 could not run (compile error in `RateLimitResult`, wrong phpredis calls, provider failing at boot — see CHANGELOG), and every consumer in the ecosystem reached it through duck typing. 4.0.0 implements the typed port from `kariricode/contract`, keeps all state in Redis so decisions hold under PHP-FPM, returns denials as values and fails closed by default.
+A limiter joins four choices: a name, an algorithm (how units are counted), a
+quota policy (how many units a key gets) and a store (where the count lives).
+You ask it with `attempt($key)`. The answer is a value, not an exception: allowed
+or denied, how much is left and how many seconds to wait. When the store cannot
+answer, the limiter denies by default.
+
+| You want to | Use | See |
+|---|---|---|
+| give each API client a quota that tolerates short bursts | token bucket | [Usage](#usage) |
+| limit login, MFA or password-reset attempts exactly | sliding log, with a small limit | [Algorithms](#algorithms) |
+| space calls evenly, for example to a partner's API | GCRA with `burst: 1` | [Algorithms](#algorithms) |
+| sell plans with different quotas | `TieredQuota` | [Quota policies](#quota-policies) |
+| lower the quotas while the system is under load | `AdaptiveQuota` | [Quota policies](#quota-policies) |
+| answer `429` with the standard fields from a PSR-15 pipeline | `RateLimitMiddleware` | [HTTP integration](#http-integration) |
+| charge more for an expensive operation | `attempt($key, cost: 10)` | [Usage](#usage) |
+
+**Boundaries.** The application chooses the key (an account, an address, a
+route), keeps the secret, runs Redis and decides what a denial means outside
+HTTP. The limiter does not queue or delay a call: it says when to try again. To
+stop calling a dependency that is failing, use
+[`kariricode/circuit-breaker`](https://github.com/KaririCode-PHP/circuit-breaker);
+to run a repeated request once, use
+[`kariricode/idempotency`](https://github.com/KaririCode-PHP/idempotency).
+
+## Features
+
+- **Five algorithms.** Token bucket and GCRA allow a burst and then a steady
+  rate; fixed window is the cheapest and may let twice the limit through at a
+  window boundary; sliding window removes that jump with an estimate; the sliding
+  log is exact and uses memory in proportion to the limit.
+  [Algorithms](#algorithms)
+- **Four operations.** Consume (`attempt()`, with a cost per call), look without
+  consuming (`peek()`), restore the quota (`reset()`) and read the largest cost a
+  key can ask for (`capacityFor()`). [Usage](#usage)
+- **Two stores, the same rules.** Redis, through ext-redis, is shared, timed by
+  the Redis clock and usable with Redis Cluster. Memory belongs to one process.
+  [Stores](#stores)
+- **Quotas.** Per second, minute, hour, day or any period, with an optional
+  burst. The same quota for all keys, one per plan, or one that shrinks with a
+  load signal you supply. [Quota policies](#quota-policies)
+- **HTTP.** A PSR-15 middleware for any PSR-7 and PSR-17 implementation. It
+  answers `429` with `Retry-After` and an RFC 9457 problem body, and writes the
+  `RateLimit` and `RateLimit-Policy` fields of the IETF draft; the older
+  `X-RateLimit-*` fields are optional. [HTTP integration](#http-integration)
+- **Store failures.** Deny (the default) or allow while Redis is down, chosen for
+  each limiter. [Configuration](#configuration)
+- **Private keys.** Account numbers and addresses reach Redis and the events only
+  as digests keyed with your secret.
+  [ADR-005](docs/adr/ADR-005-keyed-key-digests.md)
+- **Events.** One PSR-14 event for each `attempt()` and one for each store
+  failure, for metrics, logs and alerts. [Observability](#observability)
+- **Named limiters and containers.** A registry holds "api", "login" and the
+  others, and a service provider binds it in a container of
+  `kariricode/contract`. [Configuration](#configuration)
+- **Extension points.** Another algorithm, store, quota policy or load signal is
+  a class that implements the matching interface of `src/Contract`.
+  [SPEC-001](docs/spec/SPEC-001-rate-limiter.md)
+
+Packages typed against `KaririCode\Contract\Resilience\RateLimiter` accept this
+limiter without depending on it. [Ecosystem](#ecosystem)
 
 ## Requirements
 
@@ -84,6 +153,8 @@ $limiter->reset('account-42');
 assert($limiter->attempt('account-42')->allowed);
 echo "Allowed, denied, reset, allowed\n";
 ```
+
+Expected output: `Allowed, denied, reset, allowed`.
 
 ### Distributed Redis
 
@@ -287,14 +358,14 @@ The provider implements `KaririCode\Contract\DI\ServiceProvider`. `FailureMode::
 | `src/Exception` | 5 | RlCode + 4 exceptions on the kariricode/exception bases |
 | `src/Integration/Http` | 2 | RateLimitMiddleware, RateLimitHeaders |
 | `src/Provider` | 1 | RateLimiterServiceProvider |
-| `tests` | 19 | Unit, Integration (Redis), Conformance |
-| `tools` | 4 | the ecosystem complexity checker and its baseline, secret scan, SBOM |
+| `tests` | — | Unit, Integration (Redis), Conformance |
+| `tools` | — | instruction lanes, the complexity baseline and the DevKit installer of CI |
 
-Details: [docs/README.md](docs/README.md). Quality gates and measured results: [current candidate record](docs/quality/QD-V4103-COMPLIANCE.md), with [historical QD-V480](docs/quality/QD-V480-COMPLIANCE.md). Working on the package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy: [SECURITY.md](SECURITY.md).
+Details: [docs/README.md](docs/README.md). Measured results: [docs/quality](docs/quality). Working on the package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy: [SECURITY.md](SECURITY.md).
 
 ## Ecosystem
 
-```
+```text
       kariricode/contract ^2.11  Resilience\RateLimiter · RateLimitDecision · Exception\* · DI\*
           ▲ implements                    ▲ typed against
   kariricode/rate-limiter        Authenticator · DataFlow · Observability · ProcessorPipeline
@@ -329,12 +400,9 @@ Codes come from block 8300–8399, which CODE-BLOCKS.md of `kariricode/exception
 
 ## Conformance
 
-The package retains its historical KaririCode Specification 4.8.1, ARFA 1.3
-level 1 and ASVS 5.0 level 2 declarations (`composer.json`, `extra.kariricode`).
-The [current candidate record](docs/quality/QD-V4103-COMPLIANCE.md) distinguishes
-measured predecessor checks from the outstanding independent admission.
-The [historical QD-V480](docs/quality/QD-V480-COMPLIANCE.md) documents 4.2.0;
-its measurements do not certify this candidate or an application deployment.
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4103-COMPLIANCE](docs/quality/QD-V4103-COMPLIANCE.md).
+
+The records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
@@ -350,9 +418,11 @@ The 33 public types tagged `@api` are covered: within 4.x, a release does not re
 ## Development
 
 The tools come from
-[KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`); install the CI-pinned signed, attested DevKit. `kariricode/http`
-is a development-only dependency for PSR-7/PSR-17 middleware tests and
-examples, not a required runtime HTTP implementation.
+[KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`).
+Install once the release that [ci.yml](.github/workflows/ci.yml) pins by version
+and SHA-256, then run the commands below. `kariricode/http` is a
+development-only dependency for the PSR-7/PSR-17 middleware tests and examples,
+not a required runtime HTTP implementation.
 
 ```bash
 composer install   # the runtime dependencies
@@ -371,15 +441,16 @@ middleware: it counts the instructions of the lanes in
 [tools/quality](tools/quality), with OPcache and with the JIT, and fails when
 one grows more than 1% over the baseline committed in
 `tools/quality/devkit-instructions.json` (KaririCode Specification 4.8.1
-§13.4). The historical lane requires the recorded PHP version; run it with `opcache.file_update_protection=0` in
-a file of `PHP_INI_SCAN_DIR`, or the first lane can count about 240,000
-instructions more ([ADR-010](docs/adr/ADR-010-specification-4-8-1.md)).
+§13.4). Use the PHP version recorded in that file, and set
+`opcache.file_update_protection=0` in a file of `PHP_INI_SCAN_DIR`, or the first
+lane can count about 240,000 instructions more
+([ADR-010](docs/adr/ADR-010-specification-4-8-1.md)).
 
 ## Documentation
 
 - [SPEC-001: kariricode/rate-limiter 4.0.0](docs/spec/SPEC-001-rate-limiter.md)
 - [Architecture decision records](docs/adr) (10)
-- [QD-V4103-COMPLIANCE: current candidate](docs/quality/QD-V4103-COMPLIANCE.md)
+- [QD-V4103-COMPLIANCE: kariricode/rate-limiter](docs/quality/QD-V4103-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/rate-limiter](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/rate-limiter](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/rate-limiter 4.0.0](docs/quality/QD-V433-COMPLIANCE.md)

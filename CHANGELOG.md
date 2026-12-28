@@ -15,6 +15,11 @@
 - Tests build PSR-7 messages with `kariricode/http` instead of `nyholm/psr7`, so every
   development dependency is a KaririCode package.
 
+### Documentation
+
+- The README opens with what the library is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101).
+
 ## [4.2.1] — 2026-12-20
 
 ### Documentation
