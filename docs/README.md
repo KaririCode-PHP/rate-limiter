@@ -78,8 +78,8 @@ kariricode-rate-limiter/
 │   ├── Support/             FrozenClock · RecordingDispatcher · FailingStore · RecordingStore
 │   ├── Unit/                one class under test per file; doubles only at interfaces; ExceptionFamiliesTest
 │   ├── Integration/         RedisStoreTest — Lua against the PHP reference, database 15
-│   └── Conformance/         SourceConformanceTest · ArfaConformanceTest · CodeBlockRegistryTest
-├── tools/                   the ecosystem complexity checker and its baseline · secret scan · SBOM
+│   └── Conformance/         source rules, ARFA principles, exception shape, code registry, names, structure
+├── tools/                   complexity baseline · instruction lanes and their baseline · DevKit installer for CI
 ├── .github/workflows/       CI: gates against Redis 7.4; the suites against Redis 5.0 and on PHP 8.5, lowest dependencies
 └── docs/                    this folder
 ```
@@ -90,7 +90,7 @@ kariricode-rate-limiter/
 |---|---|---|
 | Unit | 11 test classes | the five rules (including seeded property checks), limiter, stores, policies, HTTP edge, provider, value objects, exception families |
 | Integration | `RedisStoreTest` | the Lua scripts give the PHP reference's answers against a real Redis; NOSCRIPT, error replies, timeouts |
-| Conformance | 3 test classes | Spec V4.3.3 source rules (families, E-047, C1–C5, named arguments), ARFA 1.3 level-1 principles including every ADR/SPEC reference, and `RlCode` against CODE-BLOCKS.md |
+| Conformance | 7 test classes | Spec V4.3.3 source rules (families, E-047, C1–C5, named arguments), ARFA 1.3 level-1 principles including every ADR/SPEC reference, and `RlCode` against CODE-BLOCKS.md |
 
 ## Running the gate
 
