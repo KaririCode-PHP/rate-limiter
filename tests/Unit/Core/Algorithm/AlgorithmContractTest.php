@@ -276,6 +276,12 @@ final class AlgorithmContractTest extends TestCase
             }
         }
 
+        self::assertPeriodBound($admitted, $quota, $bound);
+    }
+
+    /** @param list<array{int, int}> $admitted */
+    private static function assertPeriodBound(array $admitted, Quota $quota, int $bound): void
+    {
         foreach ($admitted as [$from]) {
             $inPeriod = array_sum(array_map(
                 static fn(array $admission): int => $admission[0] >= $from && $admission[0] < $from + $quota->periodMs ? $admission[1] : 0,

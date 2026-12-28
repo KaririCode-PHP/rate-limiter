@@ -28,7 +28,19 @@ use Psr\Clock\ClockInterface;
  *
  * Side effects: mutates its own map.
  *
- * Example: `new InMemoryStore(new SystemClock())`, or a frozen PSR-20 clock in tests.
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\Algorithm\FixedWindow;
+ * use KaririCode\RateLimiter\Core\Store\InMemoryStore;
+ * use KaririCode\RateLimiter\Core\SystemClock;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
+ *
+ * $store = new InMemoryStore(new SystemClock());
+ * $result = $store->evaluate(key: 'synthetic-key', algorithm: new FixedWindow(), quota: Quota::perDay(2), cost: 1);
+ * assert($result->allowed && $result->remaining === 1);
+ * $store->clear('synthetic-key');
+ * assert($store->count() === 0);
+ * ```
  *
  * References: SPEC-001 §5.3; ADR-001.
  *

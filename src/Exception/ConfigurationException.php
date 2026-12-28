@@ -29,7 +29,19 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Side effects: none.
  *
- * Example: `new KeySecret('short')` throws 8334: "[RL_8334] Key secret must be at least 32 bytes."
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Exception\ConfigurationException;
+ * use KaririCode\RateLimiter\Exception\RlCode;
+ * use KaririCode\RateLimiter\ValueObject\KeySecret;
+ *
+ * try {
+ *     new KeySecret('short');
+ *     assert(false);
+ * } catch (ConfigurationException $error) {
+ *     assert($error->errorCode === RlCode::WeakSecret);
+ * }
+ * ```
  *
  * References: kariricode/exception ConfigurationException (the contract's
  * Configuration family); Spec V4.3.3 §8.4 and E-047; ADR-007; ADR-009.

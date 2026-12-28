@@ -2,10 +2,34 @@
 
 ## [Unreleased]
 
+## [4.2.2] — 2026-12-28
+
 ### Changed
 
-- Tests build PSR-7 messages with `kariricode/http` instead of `nyholm/psr7`, so every
-  development dependency is a KaririCode package.
+- No runtime change: `src/` differs from 4.2.1 only in docblocks, so there is
+  nothing to do when you upgrade.
+- Development only: CI runs KaririCode Devkit 1.15.0, and the tests build PSR-7
+  messages with `kariricode/http` instead of `nyholm/psr7`.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
+
+### Documentation
+
+- The docblock examples and the README quickstarts, for quotas and for the
+  PSR-15 middleware, are complete programs. Only the `RedisStore` examples need
+  a Redis server.
+- Correct the security control references, the supported version and the
+  supply-chain section of `SECURITY.md`, and the layout in `docs/README.md`.
+- The README opens with what the library is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101).
+
+## [4.2.1] — 2026-12-20
+
+### Documentation
+
+- Route private vulnerability reports to security@kariricode.org and clarify the
+  support boundaries in `SECURITY.md`. No runtime changes.
 
 ## [4.2.0] — 2026-12-18
 

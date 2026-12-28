@@ -15,7 +15,13 @@ namespace KaririCode\RateLimiter\ValueObject;
  *
  * Side effects: none.
  *
- * Example: `(new AlgorithmState(['tokens' => 2.5, 'ts' => 0]))->number('tokens')` returns 2.5.
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\ValueObject\AlgorithmState;
+ *
+ * $state = new AlgorithmState(['tokens' => 2.5, 'ts' => 0]);
+ * assert($state->number('tokens') === 2.5 && $state->number('missing') === null);
+ * ```
  *
  * References: SPEC-001 §6.
  *

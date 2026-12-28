@@ -11,9 +11,9 @@ composer security    # validate, audit of the runtime and toolchain locks, secre
 composer sbom        # CycloneDX 1.5 SBOM
 ```
 
-[KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`) installs the tools and runs this repository's configs (ADR-008). Install 1.3.1 and check it against its published SHA-256. Mutation testing needs PCOV or Xdebug and runs one thread, because the Redis suite flushes database 15 of `REDIS_HOST`. Without `REDIS_HOST` the Redis tests are skipped locally; CI fails on a skipped test.
+[KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`) installs the tools and runs this repository's configs (ADR-008). Install once the release that `.github/workflows/ci.yml` pins by version and SHA-256. Mutation testing needs PCOV or Xdebug and runs one thread, because the Redis suite flushes database 15 of `REDIS_HOST`. Without `REDIS_HOST` the Redis tests are skipped locally; CI fails on a skipped test.
 
-## Code rules (KaririCode Spec V4.3.3)
+## Code rules (KaririCode Spec V4.11.0)
 
 - **Files.** `declare(strict_types=1)`, one type per file, PSR-4, PER Coding Style.
 - **Type docblocks.** A summary sentence, then preconditions, thread-safety, side effects, an example and references (§17); the conformance suite checks the markers.
@@ -29,4 +29,4 @@ composer sbom        # CycloneDX 1.5 SBOM
 
 - **ADRs** go in `docs/adr/` with the field table (Status, Date, Authors, Component, Related) and the sections Context, Decision, Alternatives Considered, Consequences, ARFA 1.3 and References. An accepted ADR stays as written; a changed decision gets a new ADR.
 - **Commits** follow Conventional Commits.
-- **Releases** follow Semantic Versioning. Tags should be signed (`git tag -s`); releases created from the GitHub UI are not, for now.
+- **Releases** follow Semantic Versioning. Release tags are signed (`git tag -s`).

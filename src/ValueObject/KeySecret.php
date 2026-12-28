@@ -21,7 +21,15 @@ use KaririCode\RateLimiter\Exception\ConfigurationException;
  *
  * Side effects: none.
  *
- * Example: `new KeySecret((string) getenv('RATE_LIMIT_SECRET'))`, with the variable set to `bin2hex(random_bytes(32))`.
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\ValueObject\KeySecret;
+ *
+ * $secret = new KeySecret(random_bytes(32));
+ * $digest = $secret->digest('account');
+ * assert(strlen($digest) === 64 && $digest === $secret->digest('account'));
+ * assert($digest !== $secret->digest('another-account'));
+ * ```
  *
  * References: RFC 2104 §3; ADR-005.
  *

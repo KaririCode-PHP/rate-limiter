@@ -17,7 +17,14 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  *
  * Side effects: none.
  *
- * Example: `new FixedQuota(Quota::of(5, 900))` — 5 login attempts per 15 minutes.
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\Policy\FixedQuota;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
+ *
+ * $policy = new FixedQuota(Quota::perMinute(5));
+ * assert($policy->quotaFor('account')->limit === 5);
+ * ```
  *
  * References: SPEC-001 §7.
  *

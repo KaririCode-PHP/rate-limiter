@@ -23,7 +23,17 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  * Side effects: none in PHP; the script writes `window` and `count` when
  * units are consumed.
  *
- * Example: `new FixedWindow()` with `Quota::perHour(1_000)` for an internal job queue.
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\Algorithm\FixedWindow;
+ * use KaririCode\RateLimiter\ValueObject\AlgorithmState;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
+ *
+ * $algorithm = new FixedWindow();
+ * $quota = Quota::perMinute(2);
+ * $result = $algorithm->evaluate(state: new AlgorithmState(), quota: $quota, cost: 1, nowMs: 1767225600000)->result($algorithm->capacity($quota));
+ * assert($result->allowed && $result->remaining === 1);
+ * ```
  *
  * References: SPEC-001 §4.3.
  *

@@ -3,19 +3,19 @@
     "php_version": "8.4.28",
     "lanes": {
         "rate-limiter-attempt/jit": {
-            "instructions": 31690860,
+            "instructions": 31806860,
             "ratio": null
         },
         "rate-limiter-attempt/opcache": {
-            "instructions": 37147516,
+            "instructions": 37496519,
             "ratio": null
         },
         "rate-limiter-middleware/jit": {
-            "instructions": 44754650,
+            "instructions": 46382686,
             "ratio": null
         },
         "rate-limiter-middleware/opcache": {
-            "instructions": 54580256,
+            "instructions": 57922259,
             "ratio": null
         }
     }

@@ -341,11 +341,16 @@ final class SourceConformanceTest extends TestCase
                 self::assertStringContainsString('**' . $gap . '**', $spec, $document . ' → ' . $gap);
             }
             if (str_ends_with($document, '.md')) {
-                preg_match_all('/\]\((?!https?:|#|mailto:)([^)#\s]+)(?:#[^)]*)?\)/', $text, $links);
-                foreach ($links[1] as $link) {
-                    self::assertFileExists(self::ROOT . '/' . dirname($document) . '/' . $link, $document . ' → ' . $link);
-                }
+                self::assertMarkdownLinksResolve($document, $text);
             }
+        }
+    }
+
+    private static function assertMarkdownLinksResolve(string $document, string $text): void
+    {
+        preg_match_all('/\]\((?!https?:|#|mailto:)([^)#\s]+)(?:#[^)]*)?\)/', $text, $links);
+        foreach ($links[1] as $link) {
+            self::assertFileExists(self::ROOT . '/' . dirname($document) . '/' . $link, $document . ' → ' . $link);
         }
     }
 

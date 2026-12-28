@@ -23,7 +23,17 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  * Side effects: none in PHP; the script adds entries when units are consumed
  * and drops expired entries on every call.
  *
- * Example: `new SlidingWindowLog()` with `Quota::of(5, 900)` for login attempts.
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\Algorithm\SlidingWindowLog;
+ * use KaririCode\RateLimiter\ValueObject\AlgorithmState;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
+ *
+ * $algorithm = new SlidingWindowLog();
+ * $quota = Quota::perMinute(2);
+ * $result = $algorithm->evaluate(state: new AlgorithmState(), quota: $quota, cost: 1, nowMs: 1767225600000)->result($algorithm->capacity($quota));
+ * assert($result->allowed && $result->remaining === 1);
+ * ```
  *
  * References: SPEC-001 §4.5.
  *

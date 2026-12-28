@@ -24,7 +24,14 @@ use KaririCode\Exception\ValidationException as ValidationFailure;
  *
  * Side effects: none.
  *
- * Example: `$limiter->attempt('k', cost: 0)` throws 8300: "[RL_8300] Cost must be at least 1."
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Exception\RlCode;
+ * use KaririCode\RateLimiter\Exception\ValidationException;
+ *
+ * $error = ValidationException::costAboveCapacity(cost: 3, capacity: 2);
+ * assert($error->errorCode === RlCode::CostAboveCapacity && $error->cost === 3);
+ * ```
  *
  * References: kariricode/exception ValidationException (the contract's
  * Validation family); Spec V4.3.3 §8.4, E-034 and E-047; ADR-007; ADR-009.

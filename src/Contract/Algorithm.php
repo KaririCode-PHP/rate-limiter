@@ -26,8 +26,16 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  * expired entries on every call.
  *
  * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
+ * use KaririCode\RateLimiter\ValueObject\AlgorithmState;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
  *
- *     $evaluation = (new TokenBucket())->evaluate(state: new AlgorithmState(), quota: Quota::perMinute(10), cost: 1, nowMs: 0);
+ * $algorithm = new TokenBucket();
+ * $quota = Quota::perMinute(2);
+ * $result = $algorithm->evaluate(state: new AlgorithmState(), quota: $quota, cost: 1, nowMs: 1767225600000)->result($algorithm->capacity($quota));
+ * assert($result->allowed && $result->remaining === 1);
+ * ```
  *
  * References: ADR-001; SPEC-001 §4 and §5.1.
  *

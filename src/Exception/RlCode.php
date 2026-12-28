@@ -28,12 +28,12 @@ use Override;
  * Side effects: none.
  *
  * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Exception\RlCode;
  *
- *     try {
- *         $limiter->attempt($key, cost: 500);
- *     } catch (ValidationException $e) {
- *         $e->errorCode;   // RlCode::CostAboveCapacity (8301)
- *     }
+ * assert(RlCode::prefix() === 'RL');
+ * assert(RlCode::InvalidCost->value === 8300);
+ * ```
  *
  * References: KaririCode Spec V4.3.3 §8.4; kariricode/exception ErrorCode
  * and CODE-BLOCKS.md; ADR-009.

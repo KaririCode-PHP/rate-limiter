@@ -24,7 +24,17 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  * Side effects: none in PHP; the script writes `tokens` and `ts` when units
  * are consumed.
  *
- * Example: `new RateLimiter(name: 'api', algorithm: new TokenBucket(), quotas: new FixedQuota(Quota::perMinute(600, burst: 60)), store: $store, secret: $secret)`
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
+ * use KaririCode\RateLimiter\ValueObject\AlgorithmState;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
+ *
+ * $algorithm = new TokenBucket();
+ * $quota = Quota::perMinute(2);
+ * $result = $algorithm->evaluate(state: new AlgorithmState(), quota: $quota, cost: 1, nowMs: 1767225600000)->result($algorithm->capacity($quota));
+ * assert($result->allowed && $result->remaining === 1);
+ * ```
  *
  * References: SPEC-001 §4.1; ADR-001.
  *

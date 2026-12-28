@@ -25,7 +25,17 @@ use KaririCode\RateLimiter\ValueObject\Quota;
  *
  * Side effects: none in PHP; the script writes the TAT when units are consumed.
  *
- * Example: `Quota::perSecond(10, burst: 1)` with `new Gcra()` admits one request every 100 ms.
+ * Example:
+ * ```php
+ * use KaririCode\RateLimiter\Core\Algorithm\Gcra;
+ * use KaririCode\RateLimiter\ValueObject\AlgorithmState;
+ * use KaririCode\RateLimiter\ValueObject\Quota;
+ *
+ * $algorithm = new Gcra();
+ * $quota = Quota::perMinute(2);
+ * $result = $algorithm->evaluate(state: new AlgorithmState(), quota: $quota, cost: 1, nowMs: 1767225600000)->result($algorithm->capacity($quota));
+ * assert($result->allowed && $result->remaining === 1);
+ * ```
  *
  * References: ITU-T Recommendation I.371; SPEC-001 §4.2.
  *
