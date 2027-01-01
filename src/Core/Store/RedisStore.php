@@ -81,9 +81,13 @@ final readonly class RedisStore implements RateLimitStore
     public function clear(string $key): void
     {
         try {
-            $this->redis->del($key);
+            $deleted = $this->redis->del($key);
         } catch (\RedisException $failure) {
             throw StoreUnavailableException::unreachable($failure);
+        }
+
+        if (self::isRefusal($deleted)) {
+            $this->reject();
         }
     }
 
@@ -101,16 +105,27 @@ final readonly class RedisStore implements RateLimitStore
                 $reply = self::reply($this->redis->eval(script: $script, args: $arguments, num_keys: 1));
             }
             if ($reply === null) {
-                $error = (string) $this->redis->getLastError();
-                $this->redis->clearLastError();
-
-                throw StoreUnavailableException::commandRejected($error);
+                $this->reject();
             }
         } catch (\RedisException $failure) {
             throw StoreUnavailableException::unreachable($failure);
         }
 
         return $reply;
+    }
+
+    /** phpredis throws for some errors of Redis and answers false for the others, such as a command the server does not know. */
+    private static function isRefusal(mixed $reply): bool
+    {
+        return $reply === false;
+    }
+
+    private function reject(): never
+    {
+        $error = (string) $this->redis->getLastError();
+        $this->redis->clearLastError();
+
+        throw StoreUnavailableException::commandRejected($error);
     }
 
     /**

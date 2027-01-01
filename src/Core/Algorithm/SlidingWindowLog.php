@@ -64,9 +64,13 @@ final readonly class SlidingWindowLog implements Algorithm
         end
         local retry = 0
         if allowed == 0 then
-            local rank = count + need - limit - 1
-            local entry = redis.call('ZRANGE', KEYS[1], rank, rank, 'WITHSCORES')
-            retry = tonumber(entry[2]) + period - now
+            if need > limit then
+                retry = period
+            else
+                local rank = count + need - limit - 1
+                local entry = redis.call('ZRANGE', KEYS[1], rank, rank, 'WITHSCORES')
+                retry = tonumber(entry[2]) + period - now
+            end
         end
         local reset = 0
         if count > 0 then
@@ -119,9 +123,14 @@ final readonly class SlidingWindowLog implements Algorithm
         return new Evaluation(
             allowed: $allowed,
             remaining: max(0, $quota->limit - $count),
-            // Denied means count + need > limit: the blocking entry is the
-            // (count + need - limit)-th oldest, as ZRANGE rank does in Lua.
-            retryAfterMs: $allowed ? 0 : $log[max(0, $count + $need - $quota->limit - 1)] + $quota->periodMs - $nowMs,
+            retryAfterMs: match (true) {
+                $allowed => 0,
+                // No entry blocks it, and no wait admits it
+                $need > $quota->limit => $quota->periodMs,
+                // Denied means count + need > limit: the blocking entry is the
+                // (count + need - limit)-th oldest, as ZRANGE rank does in Lua.
+                default => $log[max(0, $count + $need - $quota->limit - 1)] + $quota->periodMs - $nowMs,
+            },
             resetAfterMs: $log === [] ? 0 : max($log) + $quota->periodMs - $nowMs,
             state: ['log' => $log],
             ttlMs: $quota->periodMs + 1_000,

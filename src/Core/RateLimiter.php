@@ -15,6 +15,7 @@ use KaririCode\RateLimiter\Exception\ConfigurationException;
 use KaririCode\RateLimiter\Exception\StoreUnavailableException;
 use KaririCode\RateLimiter\Exception\ValidationException;
 use KaririCode\RateLimiter\ValueObject\KeySecret;
+use KaririCode\RateLimiter\ValueObject\Quota;
 use KaririCode\RateLimiter\ValueObject\RateLimitResult;
 use Psr\EventDispatcher\EventDispatcherInterface;
 
@@ -76,7 +77,7 @@ final readonly class RateLimiter implements RateLimiterContract
         }
     }
 
-    /** @throws ValidationException 8300 when $cost < 1, 8301 when it exceeds capacityFor($key) */
+    /** @throws ValidationException 8300 when $cost < 1, 8301 when it exceeds the capacity of the quota, before a policy such as AdaptiveQuota scaled it down */
     #[\Override]
     public function attempt(string $key, int $cost = 1): RateLimitResult
     {
@@ -113,7 +114,7 @@ final readonly class RateLimiter implements RateLimiterContract
         $this->store->clear($this->storageKey($this->secret->digest($key)));
     }
 
-    /** Largest cost attempt() can ever admit for $key now; check it to avoid 8301 (E-034). */
+    /** Largest cost attempt() can admit for $key now; a cost up to it never gets 8301 (E-034). */
     public function capacityFor(string $key): int
     {
         return $this->algorithm->capacity($this->quotas->quotaFor($key));
@@ -123,12 +124,13 @@ final readonly class RateLimiter implements RateLimiterContract
     {
         $quota = $this->quotas->quotaFor($key);
         $capacity = $this->algorithm->capacity($quota);
-        if ($cost > $capacity) {
-            throw ValidationException::costAboveCapacity(cost: $cost, capacity: $capacity);
+        $largest = $quota->nominal === null ? $capacity : max($capacity, $this->algorithm->capacity($quota->nominal));
+        if ($cost > $largest) {
+            throw ValidationException::costAboveCapacity(cost: $cost, capacity: $largest);
         }
 
         try {
-            return $this->store->evaluate(
+            return $cost > $capacity ? $this->refuseWhileReduced($digest, $quota) : $this->store->evaluate(
                 key: $this->storageKey($digest),
                 algorithm: $this->algorithm,
                 quota: $quota,
@@ -147,6 +149,25 @@ final readonly class RateLimiter implements RateLimiterContract
                 limit: $capacity,
             );
         }
+    }
+
+    /**
+     * The quota is scaled down for now, and the cost fits only the whole one: a
+     * denial, not a mistake of the caller (ADR-011). When the scale changes is
+     * not known, so the answer is to try again after the period, a minute at most.
+     *
+     * @throws StoreUnavailableException 8310–8312
+     */
+    private function refuseWhileReduced(string $digest, Quota $quota): RateLimitResult
+    {
+        $now = $this->store->evaluate(key: $this->storageKey($digest), algorithm: $this->algorithm, quota: $quota, cost: 0);
+
+        return RateLimitResult::denied(
+            limit: $now->limit,
+            remaining: $now->remaining,
+            retryAfterMs: min($quota->periodMs, 60_000),
+            resetAfterMs: $now->resetAfter * 1_000,
+        );
     }
 
     private function storageKey(string $digest): string

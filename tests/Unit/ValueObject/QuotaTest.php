@@ -99,4 +99,55 @@ final class QuotaTest extends TestCase
 
         Quota::perMinute(10)->scaled(NAN);
     }
+
+    /** @return iterable<string, array{int, int, ?int, string}> */
+    public static function quotasTooLargeToCount(): iterable
+    {
+        yield 'the largest integer as a limit' => [PHP_INT_MAX, 1, null, 'limit'];
+        yield 'the largest integer as a period' => [1, PHP_INT_MAX, null, 'limit'];
+        yield 'the largest integer as a burst' => [1, 1, PHP_INT_MAX, 'burst'];
+        yield 'one above the limit of a second' => [1_000_000_000_000_001, 1, null, 'limit'];
+        yield 'a product above the bound' => [11_574_074_075, 86_400, null, 'limit'];
+    }
+
+    #[DataProvider('quotasTooLargeToCount')]
+    #[Test]
+    public function aQuotaBeyondTheIntegersIsRefusedWithTheLargestProduct(int $limit, int $periodSeconds, ?int $burst, string $field): void
+    {
+        try {
+            Quota::of(limit: $limit, periodSeconds: $periodSeconds, burst: $burst);
+            self::fail('the quota was accepted');
+        } catch (ConfigurationException $refused) {
+            self::assertSame(RlCode::InvalidQuota->value, $refused->getCode());
+            self::assertSame("[RL_8330] Quota {$field} times its period in milliseconds must be at most 1000000000000000000.", $refused->getMessage());
+            self::assertSame([$field, Quota::LARGEST_PRODUCT], [$refused->setting, $refused->maximum]);
+        }
+    }
+
+    #[Test]
+    public function theLargestQuotasAreAccepted(): void
+    {
+        self::assertSame(1_000_000_000_000_000, Quota::perSecond(1_000_000_000_000_000)->limit);
+        self::assertSame(11_574_074_074, Quota::perDay(11_574_074_074)->limit);
+        self::assertSame(1_000_000_000_000_000_000, Quota::of(1, 1_000_000_000_000_000)->periodMs);
+    }
+
+    #[Test]
+    public function aScaleThatLeavesTheIntegersIsRefused(): void
+    {
+        $this->expectException(ConfigurationException::class);
+        $this->expectExceptionCode(RlCode::InvalidQuota->value);
+
+        Quota::perDay(1_000_000)->scaled(1e9);
+    }
+
+    #[Test]
+    public function aScaledQuotaKnowsTheWholeOne(): void
+    {
+        $whole = Quota::perMinute(100, burst: 8);
+
+        self::assertNull($whole->nominal);
+        self::assertSame($whole, $whole->scaled(0.5)->nominal);
+        self::assertSame($whole, $whole->scaled(0.5)->scaled(0.5)->nominal);
+    }
 }

@@ -82,6 +82,8 @@ final class RedisStoreTest extends TestCase
      */
     public static function scenarios(): iterable
     {
+        yield 'sliding log, cost above the limit on an empty key' => [new SlidingWindowLog(), Quota::perMinute(2), static fn(int $now): array => [], 3];
+        yield 'sliding log, cost above the limit' => [new SlidingWindowLog(), Quota::perMinute(2), static fn(int $now): array => ['log' => [$now - 5_000, $now - 1_000]], 3];
         $bucket = new TokenBucket();
         $minute = Quota::perMinute(60, burst: 10);
         yield 'token bucket: fresh attempt' => [$bucket, $minute, static fn(int $now): array => [], 1];
@@ -339,6 +341,42 @@ final class RedisStoreTest extends TestCase
         $failed = $events->events[0] ?? null;
         self::assertInstanceOf(RateLimitStoreFailed::class, $failed);
         self::assertSame(RlCode::StoreUnreachable->value, $failed->code);
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aResetThatRedisRefusesIsReported(): void
+    {
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        self::assertIsResource($server);
+        $limited = new \Redis();
+        $limited->connect('127.0.0.1', (int) substr((string) strrchr((string) stream_socket_get_name($server, false), ':'), 1), 2.0);
+        $peer = stream_socket_accept($server, 2.0);
+        self::assertIsResource($peer);
+        // What a server answers whose configuration renamed DEL: the reply waits in the socket
+        fwrite($peer, "-ERR unknown command 'DEL'\r\n");
+
+        try {
+            (new RedisStore($limited))->clear('rl:kept');
+            self::fail('the key still holds its limit');
+        } catch (StoreUnavailableException $refused) {
+            self::assertSame([RlCode::CommandRejected->value, 'ERR'], [$refused->getCode(), $refused->errorClass]);
+        }
+
+        self::assertNull($limited->getLastError());
+        self::assertStringContainsString('rl:kept', (string) fread($peer, 1_024));
+    }
+
+    #[Test]
+    public function aResetOfAKeyThatIsGoneIsNoError(): void
+    {
+        $store = new RedisStore($this->redis);
+        $store->evaluate('rl:kept', new TokenBucket(), Quota::perMinute(1), 1);
+
+        $store->clear('rl:kept');
+        $store->clear('rl:kept');
+
+        self::assertSame(0, $this->redis->exists('rl:kept'));
     }
 
     private function connect(float $readTimeout = 2.0): \Redis

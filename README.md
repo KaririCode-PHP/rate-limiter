@@ -348,7 +348,7 @@ The provider implements `KaririCode\Contract\DI\ServiceProvider`. `FailureMode::
 
 - Fail-closed by default: while the store is down, limiters answer 429 for everyone, with `Retry-After: 1` ([ADR-003](docs/adr/ADR-003-fail-closed-by-default.md)).
 - The Redis connection must not use `OPT_SERIALIZER`: arguments are sent raw ([ADR-002](docs/adr/ADR-002-redis-clock-single-key-noscript.md)).
-- `AdaptiveQuota` lowers the capacity too. Under load a `cost` above 1 can exceed it, and then `attempt()` and the middleware throw RL-8301 instead of answering a denial: keep `floor` × the smallest limit or burst at or above the largest cost, or read `capacityFor()` first.
+- `AdaptiveQuota` lowers the capacity too. Under load a `cost` above 1 can exceed it: the request is then refused, with a `Retry-After` of the period or a minute, whichever is shorter. Keep `floor` × the smallest limit or burst at or above the largest cost when such a request must pass under load ([ADR-011](docs/adr/ADR-011-a-reduced-quota-refuses.md)).
 - One `attempt()` covers one key: a limit per address and another per account are two calls, not one atomic step ([SPEC-001](docs/spec/SPEC-001-rate-limiter.md) G-07).
 - `RedisStore` takes a `\Redis` connection; `\RedisCluster` is not accepted. A key that Redis evicts or loses starts again from a full quota ([ADR-002](docs/adr/ADR-002-redis-clock-single-key-noscript.md)).
 - `InMemoryStore` is exact but per process: it is for tests, CLI tools and single-process workers, not for several workers ([ADR-001](docs/adr/ADR-001-one-rule-two-executors.md)).
@@ -399,7 +399,7 @@ Codes come from block 8300–8399, which CODE-BLOCKS.md of `kariricode/exception
 | RL-8311 | `CommandRejected` | `StoreUnavailableException` (Runtime) | `commandRejected` | Redis error reply (only its class is kept, in `$errorClass`) |
 | RL-8312 | `MalformedReply` | `StoreUnavailableException` (Runtime) | `malformedReply` | unexpected script reply |
 | RL-8320 | `UnknownLimiter` | `UnknownLimiterException` (Configuration; NotFound until 5.0.0) | `notRegistered` | registry lookup of an unregistered name |
-| RL-8330 | `InvalidQuota` | `ConfigurationException` (Configuration) | `invalidQuota` | quota limit, period or burst below 1 |
+| RL-8330 | `InvalidQuota` | `ConfigurationException` (Configuration) | `invalidQuota` | quota limit, period or burst below 1, or the limit or burst times the period in milliseconds above 10^18 |
 | RL-8331 | `InvalidScaleFactor` | `ConfigurationException` (Configuration) | `invalidScaleFactor` | `Quota::scaled()` factor not finite and above 0 |
 | RL-8332 | `InvalidName` | `ConfigurationException` (Configuration) | `invalidName` | limiter or header policy name |
 | RL-8333 | `InvalidTiers` | `ConfigurationException` (Configuration) | `invalidTiers` | the fallback tier is not defined |

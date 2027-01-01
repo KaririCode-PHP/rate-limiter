@@ -56,6 +56,9 @@ final class ConfigurationException extends ConfigurationFailure
     /** The least value the setting accepts, when its rule is a whole-number floor. */
     public private(set) ?int $minimum = null;
 
+    /** The largest value the setting takes, when that is what it broke. */
+    public private(set) ?int $maximum = null;
+
     private function __construct(RlCode $code, string $message, string $setting)
     {
         parent::__construct(errorCode: $code, message: $message);
@@ -63,6 +66,14 @@ final class ConfigurationException extends ConfigurationFailure
     }
 
     /** @param 'limit'|'period'|'burst' $field */
+    public static function quotaTooLarge(string $field, int $maximum): self
+    {
+        $invalid = new self(code: RlCode::InvalidQuota, message: sprintf('Quota %s times its period in milliseconds must be at most %d.', $field, $maximum), setting: $field);
+        $invalid->maximum = $maximum;
+
+        return $invalid;
+    }
+
     public static function invalidQuota(string $field): self
     {
         $invalid = new self(code: RlCode::InvalidQuota, message: sprintf('Quota %s must be at least 1.', $field), setting: $field);
