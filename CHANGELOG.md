@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+### Added
+
+- `Quota::$nominal`, the quota that `scaled()` started from, and
+  `Quota::LARGEST_PRODUCT`.
+
+### Changed
+
+- A cost that only the whole quota admits is refused while `AdaptiveQuota` reduces it,
+  with a decision and a `Retry-After`. Before, `attempt()` and the middleware threw
+  RL-8301 under load
+  ([ADR-011](docs/adr/ADR-011-a-reduced-quota-refuses.md)).
+
+### Fixed
+
+- `reset()` throws RL-8311 when Redis answers the delete with an error, for example
+  because its configuration renamed `DEL`. Before, it returned as if the key were free.
+- A quota whose limit or burst times its period in milliseconds is above 10^18 is
+  refused with RL-8330 and the largest value. Before, values near the largest integer
+  ended in a `TypeError` or in a wrong wait.
+- `SlidingWindowLog` answers a direct call with a cost above the limit with the whole
+  period. Before, PHP warned about an undefined array key, and the script failed in
+  Redis.
+
 ## [4.3.0] — 2026-12-28
 
 ### Changed

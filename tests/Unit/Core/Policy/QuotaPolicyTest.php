@@ -11,13 +11,17 @@ use KaririCode\RateLimiter\Core\Policy\FixedQuota;
 use KaririCode\RateLimiter\Core\Policy\TieredQuota;
 use KaririCode\RateLimiter\Core\RateLimiter;
 use KaririCode\RateLimiter\Core\Store\InMemoryStore;
+use KaririCode\RateLimiter\Enum\FailureMode;
 use KaririCode\RateLimiter\Exception\ConfigurationException;
 use KaririCode\RateLimiter\Exception\RlCode;
 use KaririCode\RateLimiter\Exception\ValidationException;
+use KaririCode\RateLimiter\Tests\Support\AdjustableSignal;
+use KaririCode\RateLimiter\Tests\Support\FailingStore;
 use KaririCode\RateLimiter\Tests\Support\FrozenClock;
 use KaririCode\RateLimiter\ValueObject\KeySecret;
 use KaririCode\RateLimiter\ValueObject\Quota;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -162,9 +166,31 @@ final class QuotaPolicyTest extends TestCase
     }
 
     #[Test]
-    public function saturationTurnsLargeCostsIntoCallerErrors(): void
+    public function aCostThatOnlyTheWholeQuotaAdmitsIsRefusedWhileTheQuotaIsReduced(): void
     {
-        // Documented on AdaptiveQuota: keep costs <= floor × capacity.
+        $signal = new AdjustableSignal(1.0);
+        $clock = new FrozenClock();
+        $limiter = new RateLimiter(
+            name: 'adaptive',
+            algorithm: new TokenBucket(),
+            quotas: new AdaptiveQuota(new FixedQuota(Quota::perMinute(100, burst: 8)), $signal),
+            store: new InMemoryStore($clock),
+            secret: new KeySecret(self::SECRET),
+        );
+        self::assertTrue($limiter->attempt('k')->allowed);
+        $refused = $limiter->attempt('k', cost: 3);
+
+        self::assertSame([false, 2, 1, 60, false], [$refused->allowed, $refused->limit, $refused->remaining, $refused->retryAfter, $refused->degraded]);
+        self::assertSame(1, $limiter->peek('k')->remaining, 'a refusal consumes nothing');
+
+        $signal->pressure = 0.0;
+        $clock->advance(60_000);
+        self::assertTrue($limiter->attempt('k', cost: 3)->allowed, 'the same request passes when the load is gone');
+    }
+
+    #[Test]
+    public function aCostAboveTheWholeQuotaIsAMistakeUnderLoadToo(): void
+    {
         $limiter = new RateLimiter(
             name: 'adaptive',
             algorithm: new TokenBucket(),
@@ -173,11 +199,32 @@ final class QuotaPolicyTest extends TestCase
             secret: new KeySecret(self::SECRET),
         );
 
-        self::assertTrue($limiter->attempt('k', cost: 2)->allowed);
+        try {
+            $limiter->attempt('k', cost: 9);
+            self::fail('no load admits the cost');
+        } catch (ValidationException $mistake) {
+            self::assertSame([RlCode::CostAboveCapacity->value, 9, 8], [$mistake->getCode(), $mistake->cost, $mistake->capacity]);
+        }
+    }
 
-        $this->expectException(ValidationException::class);
-        $this->expectExceptionCode(RlCode::CostAboveCapacity->value);
-        $limiter->attempt('k', cost: 3);
+    #[Test]
+    #[Group('fail-closed')]
+    public function aReducedQuotaAnswersLikeTheStoreWhenTheStoreIsDown(): void
+    {
+        foreach ([[FailureMode::FailClosed, false], [FailureMode::FailOpen, true]] as [$mode, $allowed]) {
+            $limiter = new RateLimiter(
+                name: 'adaptive',
+                algorithm: new TokenBucket(),
+                quotas: new AdaptiveQuota(new FixedQuota(Quota::perMinute(100, burst: 8)), self::signal(1.0)),
+                store: new FailingStore(),
+                secret: new KeySecret(self::SECRET),
+                onStoreFailure: $mode,
+            );
+
+            $answer = $limiter->attempt('k', cost: 3);
+
+            self::assertSame([$allowed, true], [$answer->allowed, $answer->degraded]);
+        }
     }
 
     private static function signal(float $pressure): LoadSignal

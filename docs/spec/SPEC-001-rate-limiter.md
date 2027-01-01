@@ -52,7 +52,7 @@ Times inside algorithms are integer milliseconds; the public decision rounds the
 | `Core\RateLimiter` | `(name, algorithm, quotas, store, secret, onStoreFailure = FailClosed, events = null)`; `capacityFor(key)` | `name` matches `[a-z0-9][a-z0-9_-]{0,63}` (RL-8332); `capacityFor()` is the query that avoids RL-8301 (E-034) |
 | `ValueObject\KeySecret` | `(string $secret)` | at least 32 bytes (RL-8334); `digest(key)` is HMAC-SHA-256; the value never leaves the object (ADR-005) |
 | `ValueObject\RateLimitResult` | `allowed()`, `denied()`, `degraded()` | adds `bool $degraded` to the contract |
-| `ValueObject\Quota` | `of(limit, periodSeconds, burst = limit)`, `perSecond/perMinute/perHour/perDay`, `scaled(factor)` | every value ≥ 1 (RL-8330); a scale factor finite and above 0 (RL-8331) |
+| `ValueObject\Quota` | `of(limit, periodSeconds, burst = limit)`, `perSecond/perMinute/perHour/perDay`, `scaled(factor)` | every value ≥ 1, and the limit or burst times the period in milliseconds ≤ 10^18 (RL-8330); a scaled quota keeps the whole one in `nominal`; a scale factor finite and above 0 (RL-8331) |
 | `Core\RateLimiterRegistry` | `new RateLimiterRegistry(api: $a, login: $b)` | `get()` throws RL-8320 for unknown names |
 | `Provider\RateLimiterServiceProvider` | `(Closure(): RateLimiterRegistry)` | implements the contract's `DI\ServiceProvider`; binds the registry as a lazy singleton |
 | `Integration\Http\RateLimitMiddleware` | `(limiter, keyOf, headers, responses, streams, cost = 1)` | typed against the contract; `cost ≥ 1` (RL-8337) |
@@ -61,6 +61,8 @@ Times inside algorithms are integer milliseconds; the public decision rounds the
 ## 4. Admission rules
 
 Common to all rules: `need = max(cost, 1)`; state is persisted only when `cost > 0` and the request is allowed; at every write the key's TTL equals `resetAfter + 1000 ms`, the instant from which the stored state answers exactly like a fresh key (verified in `AlgorithmContractTest`).
+
+A need above the capacity never succeeds. `RateLimiter` refuses it before a rule sees it (RL-8301); a direct call of a rule or a store denies it, and `retryAfter` is then above 0 and promises nothing.
 
 ### 4.1 TokenBucket (`token_bucket`)
 
@@ -121,7 +123,7 @@ One timestamp per admitted unit; entries stamped at or before `now − period` a
 |---|---|
 | admission | `n + need ≤ limit`, `n` = entries in the trailing period; then `cost` entries at `now` |
 | remaining | `max(0, limit − n')` |
-| retryAfter | the `(n + need − limit)`-th oldest entry `+ period − now` |
+| retryAfter | the `(n + need − limit)`-th oldest entry `+ period − now`; `period` when `need > limit` |
 | resetAfter | newest entry `+ period − now`, or `0` when empty |
 
 Exact, at O(limit) memory per key. Redis members are `{nonce}:{i}` with a 16-hex nonce from `random_bytes(8)` per request, so requests in the same millisecond never overwrite each other.
@@ -166,7 +168,7 @@ Key: `rl:{limiter}:{algorithm}:{HMAC-SHA-256(secret, key)}` — 64 hex digits (A
 | `TieredQuota` | `tiers[tierOf(key)]`, read on every call; unknown tiers get `fallback`, which must exist (RL-8333) and should be the most restrictive tier |
 | `AdaptiveQuota` | `base.quotaFor(key).scaled(1 − (1 − floor) · p)`, with pressure `p` clamped to `[0, 1]`, non-finite readings counted as `1`, and `floor ∈ (0, 1]` (RL-8335); stateless |
 
-`scaled()` floors `limit` and `burst` and never goes below 1. Under saturation, costs above `floor × capacity` become caller errors (RL-8301), so keep request costs at or below that.
+`scaled()` floors `limit` and `burst` and never goes below 1. A cost above the reduced capacity and not above the whole one is denied without consuming, with `retryAfter = min(period, 60 s)`; above the whole one it is RL-8301 (ADR-011).
 
 ## 8. Failure model and error codes
 
@@ -175,13 +177,13 @@ Denials are values (`allowed: false`). Exceptions are reserved for caller and co
 | Code | Class (family) | Factory | Raised when |
 |---|---|---|---|
 | RL-8300 | `ValidationException` (Validation) | `invalidCost` | `attempt()` with a cost below 1 |
-| RL-8301 | `ValidationException` (Validation) | `costAboveCapacity` | `cost > capacityFor(key)`, before the store is touched |
+| RL-8301 | `ValidationException` (Validation) | `costAboveCapacity` | the cost is above the capacity of the quota, and of the whole one when a policy scaled it, before the store is touched |
 | RL-8302 | `ValidationException` (Validation) | `invalidDecision` | `RateLimitResult` with limit < 1, remaining outside [0, limit] or a negative reset |
 | RL-8310 | `StoreUnavailableException` (Runtime) | `unreachable` | connection error or timeout; `previous` is the `RedisException` |
 | RL-8311 | `StoreUnavailableException` (Runtime) | `commandRejected` | Redis error reply; only its leading class (`WRONGTYPE`, `OOM`…) is kept, as `$errorClass` |
 | RL-8312 | `StoreUnavailableException` (Runtime) | `malformedReply` | reply is not four integers |
 | RL-8320 | `UnknownLimiterException` (Configuration; NotFound until 5.0.0, ADR-010) | `notRegistered` | `RateLimiterRegistry::get()` of an unregistered name, kept as `$name`; `has()` avoids it (E-036) |
-| RL-8330 | `ConfigurationException` (Configuration) | `invalidQuota` | quota limit, period or burst below 1 |
+| RL-8330 | `ConfigurationException` (Configuration) | `invalidQuota` | quota limit, period or burst below 1, or the limit or burst times the period in milliseconds above 10^18 |
 | RL-8331 | `ConfigurationException` (Configuration) | `invalidScaleFactor` | `Quota::scaled()` with a factor that is not finite and above 0 |
 | RL-8332 | `ConfigurationException` (Configuration) | `invalidName` | limiter or header policy name |
 | RL-8333 | `ConfigurationException` (Configuration) | `invalidTiers` | the fallback tier is not defined |

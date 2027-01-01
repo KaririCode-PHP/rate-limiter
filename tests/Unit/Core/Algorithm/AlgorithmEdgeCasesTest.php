@@ -316,6 +316,32 @@ final class AlgorithmEdgeCasesTest extends TestCase
         self::assertSame(50_000, $log->evaluate(new AlgorithmState($unsorted), $quota, 5, self::T0)->retryAfterMs);
     }
 
+    #[DataProvider('algorithms')]
+    #[Test]
+    public function aCostAboveTheLimitIsDeniedWithAWaitAndNoWarning(Algorithm $algorithm): void
+    {
+        $quota = Quota::perMinute(5);
+        $state = [];
+
+        $onEmpty = $algorithm->evaluate(new AlgorithmState($state), $quota, 6, 90_000);
+        self::step(algorithm: $algorithm, quota: $quota, state: $state, cost: 2, nowMs: 90_000);
+        $onUsed = $algorithm->evaluate(new AlgorithmState($state), $quota, 6, 95_000);
+
+        self::assertSame([false, false], [$onEmpty->allowed, $onUsed->allowed]);
+        self::assertGreaterThan(0, $onEmpty->retryAfterMs);
+        self::assertGreaterThan(0, $onUsed->retryAfterMs);
+    }
+
+    #[Test]
+    public function slidingLogAnswersACostAboveTheLimitWithTheWholePeriod(): void
+    {
+        $log = new SlidingWindowLog();
+        $quota = Quota::perMinute(2);
+
+        self::assertSame(60_000, $log->evaluate(new AlgorithmState([]), $quota, 3, 90_000)->retryAfterMs);
+        self::assertSame(60_000, $log->evaluate(new AlgorithmState(['log' => [80_000, 85_000]]), $quota, 3, 90_000)->retryAfterMs);
+    }
+
     /** @param array<string, int|float|list<int>> $state */
     private static function step(Algorithm $algorithm, Quota $quota, array &$state, int $cost, int $nowMs): Evaluation
     {

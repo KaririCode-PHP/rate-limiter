@@ -31,13 +31,21 @@ use KaririCode\RateLimiter\Exception\ConfigurationException;
  */
 final readonly class Quota
 {
+    /**
+     * The largest product of the limit or the burst with the period in milliseconds.
+     * Every time and count of the algorithms stays far inside the integers below it.
+     */
+    public const int LARGEST_PRODUCT = 1_000_000_000_000_000_000;
+
+    /** @param ?self $nominal the quota that scaled() started from; null for one that was not scaled */
     private function __construct(
         public int $limit,
         public int $periodMs,
         public int $burst,
+        public ?self $nominal = null,
     ) {}
 
-    /** @throws ConfigurationException 8330 when a value is below 1 */
+    /** @throws ConfigurationException 8330 when a value is below 1, or the limit or burst times the period in milliseconds is above LARGEST_PRODUCT */
     public static function of(int $limit, int $periodSeconds, ?int $burst = null): self
     {
         $burst ??= $limit;
@@ -46,6 +54,7 @@ final readonly class Quota
             $limit < 1 => throw ConfigurationException::invalidQuota('limit'),
             $periodSeconds < 1 => throw ConfigurationException::invalidQuota('period'),
             $burst < 1 => throw ConfigurationException::invalidQuota('burst'),
+            max($limit, $burst) > self::largestFor($periodSeconds) => throw ConfigurationException::quotaTooLarge($limit >= $burst ? 'limit' : 'burst', self::LARGEST_PRODUCT),
             default => new self(limit: $limit, periodMs: $periodSeconds * 1_000, burst: $burst),
         };
     }
@@ -73,7 +82,7 @@ final readonly class Quota
     /**
      * Same period; limit and burst multiplied by $factor, floored, never below 1.
      *
-     * @throws ConfigurationException 8331 when $factor is not a finite number above 0
+     * @throws ConfigurationException 8331 when $factor is not a finite number above 0, 8330 when the result is above LARGEST_PRODUCT
      */
     public function scaled(float $factor): self
     {
@@ -81,11 +90,24 @@ final readonly class Quota
             throw ConfigurationException::invalidScaleFactor();
         }
 
+        $limit = floor((float) $this->limit * $factor);
+        $burst = floor((float) $this->burst * $factor);
+
+        if (max($limit, $burst) > (float) self::largestFor($this->periodSeconds())) {
+            throw ConfigurationException::quotaTooLarge($limit >= $burst ? 'limit' : 'burst', self::LARGEST_PRODUCT);
+        }
+
         return new self(
-            limit: max(1, (int) floor((float) $this->limit * $factor)),
+            limit: max(1, (int) $limit),
             periodMs: $this->periodMs,
-            burst: max(1, (int) floor((float) $this->burst * $factor)),
+            burst: max(1, (int) $burst),
+            nominal: $this->nominal ?? $this,
         );
+    }
+
+    private static function largestFor(int $periodSeconds): int
+    {
+        return intdiv(intdiv(self::LARGEST_PRODUCT, 1_000), $periodSeconds);
     }
 
     public function periodSeconds(): int
