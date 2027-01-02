@@ -101,6 +101,6 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require-dev": {
-        "kariricode/http": "^6.1"
+        "kariricode/http": "^6.1 || ^7.0"
     }
 }

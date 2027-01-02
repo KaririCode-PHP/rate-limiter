@@ -25,6 +25,11 @@
   period. Before, PHP warned about an undefined array key, and the script failed in
   Redis.
 
+### Tests
+
+- The development requirement on `kariricode/http` accepts 7.0 beside 6.x. The middleware uses
+  only PSR-7, PSR-15 and PSR-17, so nothing that 7.0 changes reaches it.
+
 ## [4.3.0] — 2026-12-28
 
 ### Changed
